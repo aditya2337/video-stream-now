@@ -2,10 +2,11 @@
   "name": "@video/monochrome",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "index.ts",
+  "types": "index.ts",
   "type": "module",
   "exports": {
-    ".": "./index.js",
+    ".": "./index.ts",
     "./styles.css": "./src/styles/tailwind.css",
     "./theme.css": "./src/styles/theme.css"
   },
@@ -14,6 +15,7 @@
     "./src/styles/theme.css"
   ],
   "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
     "build:css": "tailwindcss -i ./src/styles/tailwind.css -o ./dist/styles.css",
     "build:css:watch": "tailwindcss -i ./src/styles/tailwind.css -o ./dist/styles.css -w",
     "storybook": "storybook dev -p 6006",
@@ -30,10 +32,13 @@
     "@storybook/react-vite": "10.2.8",
     "@tailwindcss/cli": "^4.1.18",
     "@tailwindcss/postcss": "^4.1.18",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
     "autoprefixer": "^10.4.24",
     "postcss": "^8.5.6",
     "storybook": "10.2.8",
     "tailwindcss": "^4.1.18",
+    "typescript": "^5",
     "vite": "^7.3.1"
   },
   "dependencies": {

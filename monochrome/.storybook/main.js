@@ -9,7 +9,7 @@ module.exports = {
     config.css = {
       ...config.css,
       postcss: {
-        plugins: [require("@tailwindcss/postcss")(), require("autoprefixer")()]
+        plugins: [require("@tailwindcss/postcss")()]
       }
     };
     config.esbuild = {
