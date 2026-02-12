@@ -22,12 +22,14 @@ export default function Button({
   children,
   variant = "primary",
   size = "md",
+  fullWidth = false,
   className = "",
   ...props
 }) {
   const variantClass = variants[variant] || variants.primary;
   const sizeClass = sizes[size] || sizes.md;
-  const classes = `${baseClass} ${variantClass} ${sizeClass} ${className}`.trim();
+  const widthClass = fullWidth ? "w-full" : "";
+  const classes = `${baseClass} ${variantClass} ${sizeClass} ${widthClass} ${className}`.trim();
 
   return (
     <button className={classes} type="button" {...props}>

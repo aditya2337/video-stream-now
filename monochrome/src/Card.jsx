@@ -1,7 +1,14 @@
-export function Card({ children, className = "" }) {
+const sizes = {
+  sm: "w-full max-w-sm",
+  md: "w-full max-w-md",
+  lg: "w-full max-w-lg",
+};
+
+export function Card({ children, size, className = "" }) {
+  const sizeClass = sizes[size] || "";
   return (
     <div
-      className={`border border-[var(--mono-200)] bg-[var(--mono-0)] shadow-[0_18px_40px_rgba(15,15,15,0.08)] ${className}`.trim()}
+      className={`border border-[var(--mono-200)] bg-[var(--mono-0)] shadow-[0_18px_40px_rgba(15,15,15,0.08)] ${sizeClass} ${className}`.trim()}
     >
       {children}
     </div>

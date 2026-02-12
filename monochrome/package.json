@@ -9,6 +9,10 @@
     "./styles.css": "./src/styles/tailwind.css",
     "./theme.css": "./src/styles/theme.css"
   },
+  "sideEffects": [
+    "./src/styles/tailwind.css",
+    "./src/styles/theme.css"
+  ],
   "scripts": {
     "build:css": "tailwindcss -i ./src/styles/tailwind.css -o ./dist/styles.css",
     "build:css:watch": "tailwindcss -i ./src/styles/tailwind.css -o ./dist/styles.css -w",
