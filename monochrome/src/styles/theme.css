@@ -1,0 +1,29 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap");
+
+@layer base {
+  :root {
+    --mono-0: #ffffff;
+    --mono-50: #f7f7f7;
+    --mono-100: #ededed;
+    --mono-200: #d9d9d9;
+    --mono-300: #c4c4c4;
+    --mono-400: #a6a6a6;
+    --mono-500: #7a7a7a;
+    --mono-600: #5c5c5c;
+    --mono-700: #3f3f3f;
+    --mono-800: #2a2a2a;
+    --mono-900: #171717;
+    --mono-950: #0f0f0f;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: "Space Grotesk", "Segoe UI", sans-serif;
+    color: var(--mono-900);
+    background: var(--mono-0);
+  }
+}

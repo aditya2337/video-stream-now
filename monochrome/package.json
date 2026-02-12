@@ -1,8 +1,14 @@
 {
-  "name": "monochrome",
+  "name": "@video/monochrome",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./styles.css": "./src/styles/tailwind.css",
+    "./theme.css": "./src/styles/theme.css"
+  },
   "scripts": {
     "build:css": "tailwindcss -i ./src/styles/tailwind.css -o ./dist/styles.css",
     "build:css:watch": "tailwindcss -i ./src/styles/tailwind.css -o ./dist/styles.css -w",
@@ -13,7 +19,6 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
   "devDependencies": {
     "@storybook/addon-a11y": "10.2.8",
     "@storybook/addon-links": "10.2.8",
