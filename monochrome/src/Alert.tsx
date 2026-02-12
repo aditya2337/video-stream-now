@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 const tones = {
   info: "border-[var(--mono-300)] bg-[var(--mono-50)] text-[var(--mono-900)]",
   success: "border-[var(--mono-300)] bg-[var(--mono-100)] text-[var(--mono-900)]",
-  warning: "border-[var(--mono-400)] bg-[var(--mono-100)] text-[var(--mono-900)]",
-  danger: "border-[var(--mono-500)] bg-[var(--mono-100)] text-[var(--mono-900)]"
+  warning: "border-[var(--mono-warning)] bg-[var(--mono-100)] text-[var(--mono-900)]",
+  danger: "border-[var(--mono-error)] bg-[var(--mono-100)] text-[var(--mono-900)]"
 };
 
 type AlertTone = keyof typeof tones;

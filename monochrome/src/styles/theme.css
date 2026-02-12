@@ -14,6 +14,8 @@
     --mono-800: #2a2a2a;
     --mono-900: #171717;
     --mono-950: #0f0f0f;
+    --mono-warning: #6f6a63;
+    --mono-error: #4e4b48;
   }
 
   * {
