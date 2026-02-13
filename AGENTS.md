@@ -7,6 +7,11 @@
 - `monochrome/` — Design system package (`@video/monochrome`). Contains all UI components, tokens, and styles.
 - A dedicated backend service for video processing/streaming is planned but not yet started.
 
+## Git Workflow
+
+- NEVER commit or make changes directly on `main`. Always ask the user for a branch name, create it, and work there.
+- When work is done, offer to create a pull request.
+
 ## Styling Rules
 
 - NEVER use Tailwind utility classes directly in `main-app/`. All visual styling must live in the `monochrome` design system.
