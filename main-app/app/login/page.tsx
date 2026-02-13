@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  Alert,
   Button,
   Input,
   Card,
@@ -13,9 +14,10 @@ import {
   Center,
   Stack,
   Cluster,
+  Text,
 } from "@video/monochrome";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/";
@@ -51,63 +53,67 @@ export default function LoginPage() {
   }
 
   return (
+    <Card size="md">
+      <CardHeader
+        title="Welcome back"
+        subtitle="Sign in to manage your uploads and streams."
+      />
+      <form onSubmit={handleCredentialSignIn}>
+        <CardBody>
+          <Stack gap={4}>
+            <Input
+              label="Email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <Input
+              label="Password"
+              type="password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            {error && <Alert tone="danger">{error}</Alert>}
+            <Cluster justify="between" align="center">
+              <Text size="sm" tone="muted" as="span">
+                Use your account email
+              </Text>
+              <Text size="sm" weight="semibold" as="a" href="/register">
+                Create account
+              </Text>
+            </Cluster>
+          </Stack>
+        </CardBody>
+        <CardFooter>
+          <Stack gap={3}>
+            <Button fullWidth type="submit" disabled={loading}>
+              {loading ? "Signing in..." : "Sign in"}
+            </Button>
+            <Button
+              fullWidth
+              variant="secondary"
+              type="button"
+              onClick={handleGoogleSignIn}
+            >
+              Continue with Google
+            </Button>
+          </Stack>
+        </CardFooter>
+      </form>
+    </Card>
+  );
+}
+
+export default function LoginPage() {
+  return (
     <Center minHeight="screen" padding={6} background="subtle">
-      <Card size="md">
-        <CardHeader
-          title="Welcome back"
-          subtitle="Sign in to manage your uploads and streams."
-        />
-        <form onSubmit={handleCredentialSignIn}>
-          <CardBody>
-            <Stack gap={4}>
-              <Input
-                label="Email"
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-              <Input
-                label="Password"
-                type="password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              {error && <p className="text-sm text-red-600">{error}</p>}
-              <Cluster
-                justify="between"
-                className="text-sm text-[var(--mono-600)]"
-              >
-                <span>Use your account email</span>
-                <a
-                  className="font-semibold text-[var(--mono-800)]"
-                  href="/register"
-                >
-                  Create account
-                </a>
-              </Cluster>
-            </Stack>
-          </CardBody>
-          <CardFooter>
-            <Stack gap={3}>
-              <Button fullWidth type="submit" disabled={loading}>
-                {loading ? "Signing in..." : "Sign in"}
-              </Button>
-              <Button
-                fullWidth
-                variant="secondary"
-                type="button"
-                onClick={handleGoogleSignIn}
-              >
-                Continue with Google
-              </Button>
-            </Stack>
-          </CardFooter>
-        </form>
-      </Card>
+      <Suspense>
+        <LoginForm />
+      </Suspense>
     </Center>
   );
 }

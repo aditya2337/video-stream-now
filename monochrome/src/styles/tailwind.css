@@ -29,5 +29,7 @@
     font-family: "Space Grotesk", "Segoe UI", sans-serif;
     color: var(--mono-900);
     background: var(--mono-0);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }

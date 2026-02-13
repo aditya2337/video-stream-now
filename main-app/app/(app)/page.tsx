@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { Stack } from "@video/monochrome";
+import { Container, Heading, Stack, Text } from "@video/monochrome";
 
 export default async function HomePage() {
   const session = await auth();
@@ -10,15 +10,15 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-10">
+    <Container paddingY={10}>
       <Stack gap={4}>
-        <h1 className="text-2xl font-bold text-[var(--mono-900)]">
+        <Heading level={2}>
           Welcome back, {session.user.name || session.user.email}
-        </h1>
-        <p className="text-[var(--mono-600)]">
+        </Heading>
+        <Text tone="muted">
           Your dashboard is ready. Start uploading and streaming.
-        </p>
+        </Text>
       </Stack>
-    </div>
+    </Container>
   );
 }

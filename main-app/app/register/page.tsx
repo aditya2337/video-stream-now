@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Alert,
   Button,
   Input,
   Card,
@@ -11,6 +12,7 @@ import {
   CardHeader,
   Center,
   Stack,
+  Text,
 } from "@video/monochrome";
 
 export default function RegisterPage() {
@@ -96,12 +98,10 @@ export default function RegisterPage() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
               />
-              {error && (
-                <p className="text-sm text-red-600">{error}</p>
-              )}
-              <div className="text-sm text-[var(--mono-600)]">
+              {error && <Alert tone="danger">{error}</Alert>}
+              <Text size="sm" tone="muted">
                 Use your work email for faster approval.
-              </div>
+              </Text>
             </Stack>
           </CardBody>
           <CardFooter>
