@@ -30,6 +30,29 @@
 - `middleware.ts` is deprecated. Use `proxy.ts` with `export const proxy` instead.
 - `React.FormEvent` is deprecated in React 19. Use `React.SubmitEvent`.
 
+### Server vs. Client Components
+
+- **Default to Server Components.** Every component in `app/` is a Server Component unless it has `"use client"`. Keep components on the server whenever possible — they can `await` data, access the DB directly, and never ship JS to the browser.
+- Only add `"use client"` when the component needs browser APIs, hooks (`useState`, `useEffect`, `useQuery`, etc.), or event handlers (`onClick`, `onSubmit`, etc.).
+- Keep client components as leaf nodes. Push `"use client"` as far down the tree as possible — extract the interactive part into a small client component and keep the parent as a server component.
+
+### Server Actions (`"use server"`)
+
+- **Use Server Actions for all mutations (writes/updates/deletes).** Place them in `lib/actions/<domain>.ts` files with the `"use server"` directive at the top.
+- Server Actions run on the server and can access the DB directly via Drizzle — do NOT create API routes (`app/api/`) for mutations. API routes are only needed for reads consumed by `useQuery` on the client or for webhooks/external integrations.
+- Server Actions are plain async functions. They work seamlessly as the `mutationFn` in React Query's `useMutation`, or as form `action` props.
+- Always validate inputs and authenticate the session (`await auth()`) inside every Server Action.
+
+### When to use API routes vs. Server Actions
+
+| Need | Use | Why |
+|------|-----|-----|
+| Client-side read (`useQuery`) | API route (`GET`) | `useQuery` needs a URL to fetch from |
+| Server-side read | Direct DB call in Server Component | No API route or action needed |
+| Mutation from client component | Server Action + `useMutation` | Runs on server, no API boilerplate |
+| Mutation from form (no JS needed) | Server Action + `<form action={...}>` | Progressive enhancement |
+| External webhook / third-party callback | API route | Needs a stable HTTP endpoint |
+
 ## Environment Variables
 
 - NEVER read `.env.local` — it contains secrets.
@@ -40,6 +63,7 @@
 
 - Use TypeScript throughout.
 - React Query (`@tanstack/react-query`) is wired up via `lib/providers.tsx` for data fetching in dashboard/content pages.
+- **Always prefer React Query (`useQuery`, `useMutation`, `useQueryClient`) for client-side data fetching and mutations in `main-app/`.** Do not use raw `useEffect` + `fetch` + `useState` patterns for loading data. Use `useQuery` for reads and `useMutation` for writes. Invalidate queries via `queryClient.invalidateQueries()` after mutations to keep data in sync.
 - Monochrome exports an `Avatar` component (props: `name`, `src`, `size`, `className`, `imgProps`).
 
 ## Nx

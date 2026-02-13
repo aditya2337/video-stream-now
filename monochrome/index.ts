@@ -10,6 +10,7 @@ export { default as Container } from "./src/Container";
 export { Card, CardBody, CardFooter, CardHeader } from "./src/Card";
 export { default as Checkbox } from "./src/Checkbox";
 export { default as Cluster } from "./src/Cluster";
+export { default as Divider } from "./src/Divider";
 export { default as Drawer } from "./src/Drawer";
 export { default as Dropdown } from "./src/Dropdown";
 export { default as Grid } from "./src/Grid";

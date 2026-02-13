@@ -29,11 +29,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               VideoStream
             </Text>
             <Cluster gap={3}>
-              <Avatar
-                name={user.name || user.email || ""}
-                src={user.image || undefined}
-                size="sm"
-              />
+              <a href="/profile">
+                <Avatar
+                  name={user.name || user.email || ""}
+                  src={user.image || undefined}
+                  size="sm"
+                />
+              </a>
               <form
                 action={async () => {
                   "use server";
