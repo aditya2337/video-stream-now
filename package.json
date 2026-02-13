@@ -1,8 +1,20 @@
 {
   "name": "video-streaming",
   "private": true,
+  "scripts": {
+    "dev": "npx nx run-many -t dev storybook",
+    "build": "npx nx run-many -t build",
+    "start": "npx nx run-many -t start",
+    "lint": "npx nx run-many -t lint",
+    "typecheck": "npx nx run-many -t typecheck"
+  },
   "workspaces": [
     "main-app",
     "monochrome"
-  ]
+  ],
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.18",
+    "nx": "22.5.0",
+    "tailwindcss": "^4.1.18"
+  }
 }
