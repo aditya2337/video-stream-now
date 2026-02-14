@@ -46,7 +46,7 @@ func (d *DB) Close() {
 // UpdateVideoStatus sets the video status (e.g. "processing", "ready", "failed").
 func (d *DB) UpdateVideoStatus(ctx context.Context, videoID, status string) error {
 	_, err := d.pool.Exec(ctx,
-		`UPDATE videos SET status = $1, "updatedAt" = NOW() WHERE id = $2`,
+		`UPDATE videos SET status = $1, updated_at = NOW() WHERE id = $2`,
 		status, videoID,
 	)
 	return err
@@ -57,10 +57,10 @@ func (d *DB) UpdateVideoReady(ctx context.Context, videoID string, hlsKey, thumb
 	_, err := d.pool.Exec(ctx,
 		`UPDATE videos SET 
 			status = 'ready',
-			"hlsKey" = $1,
-			"thumbnailKey" = $2,
+			hls_key = $1,
+			thumbnail_key = $2,
 			duration = $3,
-			"updatedAt" = NOW()
+			updated_at = NOW()
 		WHERE id = $4`,
 		hlsKey, thumbnailKey, duration, videoID,
 	)

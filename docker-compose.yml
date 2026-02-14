@@ -44,6 +44,9 @@ services:
     volumes:
       - meilisearch-data:/meili_data
 
+  # Go worker — transcodes uploaded videos via FFmpeg.
+  # DATABASE_URL is read from root .env (auto-loaded by Docker Compose).
+  # Use host.docker.internal instead of localhost to reach the host DB.
   video-processor:
     build:
       context: ./services/video-processor
