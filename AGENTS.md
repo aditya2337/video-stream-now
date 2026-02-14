@@ -5,7 +5,8 @@
 - **Monorepo** managed with Nx and npm workspaces.
 - `main-app/` — Next.js 16 frontend with Auth.js v5, Drizzle ORM, React Query.
 - `monochrome/` — Design system package (`@video/monochrome`). Contains all UI components, tokens, and styles.
-- A dedicated backend service for video processing/streaming is planned but not yet started.
+- `services/video-processor/` — Go worker service for FFmpeg video transcoding (planned).
+- **Read `ARCHITECTURE.md` at the repo root before starting any feature work.** It contains the full system design, database schema, upload/playback flows, technology choices, and phased build plan.
 
 ## Git Workflow
 
