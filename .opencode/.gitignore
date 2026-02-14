@@ -1,0 +1,6 @@
+# Ignore generated agent/server/node/Playwright deps
+.opencode/node_modules/
+.opencode/bun.lock*
+.opencode/yarn.lock*
+.opencode/pnpm-lock.yaml
+.opencode/test-results/
