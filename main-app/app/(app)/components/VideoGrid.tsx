@@ -72,6 +72,8 @@ type VideoGridProps = {
   emptyTitle?: string;
   emptyAction?: { label: string; href: string };
   showStatus?: boolean;
+  /** When the API returns a wrapped object (e.g. { videos: [...] }), specify the key to extract the array from. */
+  responseKey?: string;
 };
 
 export default function VideoGrid({
@@ -80,6 +82,7 @@ export default function VideoGrid({
   emptyTitle = "No videos to show.",
   emptyAction,
   showStatus = false,
+  responseKey,
 }: VideoGridProps) {
   const queryClient = useQueryClient();
   const [deleteTarget, setDeleteTarget] = useState<Video | null>(null);
@@ -93,7 +96,8 @@ export default function VideoGrid({
     queryFn: async () => {
       const res = await fetch(endpoint);
       if (!res.ok) throw new Error("Failed to fetch videos");
-      return res.json();
+      const json = await res.json();
+      return responseKey ? json[responseKey] : json;
     },
   });
 

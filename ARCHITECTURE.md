@@ -357,11 +357,11 @@ Go worker will have its own `.env` / config with the same S3, Redis, Postgres, a
 - [x] Video feed and My Videos API routes now return `thumbnailUrl` (resolved from S3 key)
 - [x] VideoGrid cards link to `/watch/[id]` and display actual thumbnails from S3
 
-### Phase 5 — Social Features
-- [ ] Like/unlike toggle (server action + optimistic UI via useMutation)
-- [ ] Threaded comments (create, delete, nested replies)
-- [ ] Subscribe/unsubscribe toggle
-- [ ] Channel page (`/channel/[id]`) — user's videos + subscriber count
+### Phase 5 — Social Features ✅
+- [x] Like/unlike toggle (server action + optimistic UI via useMutation)
+- [x] Threaded comments (create, delete, nested replies)
+- [x] Subscribe/unsubscribe toggle
+- [x] Channel page (`/channel/[id]`) — user's videos + subscriber count
 
 ### Phase 6 — Discovery
 - [ ] Meilisearch indexing (on video ready + on metadata update)
