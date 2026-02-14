@@ -36,6 +36,16 @@ Automatically handles Dependabot PRs:
    - A comment is added warning about potential breaking changes
    - Manual review is required
 
+## Requirements
+
+- The repository must have **auto-merge enabled** in Settings → General → Pull Requests
+- If using branch protection rules:
+  - The workflow uses `GITHUB_TOKEN` which has limited permissions
+  - For repositories with strict branch protection, you may need to:
+    - Allow "Allow auto-merge" in repository settings
+    - Configure branch protection to allow the workflow to merge
+    - Or use a Personal Access Token (PAT) instead of `GITHUB_TOKEN`
+
 ## Security
 
 - Only patch and minor updates are auto-merged to avoid breaking changes
