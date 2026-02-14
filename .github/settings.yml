@@ -64,4 +64,4 @@ branches:
       required_linear_history: true  # Require linear history
       allow_force_pushes: false
       allow_deletions: false
-      required_conversation_resolution: true
+      required_conversation_resolution: true  # Require conversation resolution before merging
