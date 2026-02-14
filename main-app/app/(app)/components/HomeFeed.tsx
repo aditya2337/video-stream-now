@@ -100,25 +100,28 @@ export default function HomeFeed() {
   return (
     <Stack gap={5}>
       {/* Filters row: category tabs + sort selector */}
-      <Cluster justify="between" gap={4}>
-        <div style={{ overflow: "auto" }}>
+      <Cluster justify="between" align="start" gap={4} wrap={false}>
+        <div style={{ flex: "1 1 auto", minWidth: 0, overflowX: "auto" }}>
           <Tabs
             tabs={categoryTabs}
             active={activeCategory}
             onChange={setActiveCategory}
+            wrap
           />
         </div>
-        <Select
-          value={sort}
-          onChange={(e) => setSort(e.target.value)}
-          aria-label="Sort order"
-        >
-          {sortOptions.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </Select>
+        <div style={{ flexShrink: 0, width: "160px" }}>
+          <Select
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            aria-label="Sort order"
+          >
+            {sortOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </Select>
+        </div>
       </Cluster>
 
       {/* Video grid */}
