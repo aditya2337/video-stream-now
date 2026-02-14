@@ -296,17 +296,17 @@ function ProfileSkeleton() {
         <Card>
           <CardBody>
             <Stack gap={4}>
-              <Skeleton className="h-12 w-12 rounded-full" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
+              <Skeleton size={12} variant="circular" />
+              <Skeleton height={10} />
+              <Skeleton height={10} />
             </Stack>
           </CardBody>
         </Card>
         <Card>
           <CardBody>
             <Stack gap={4}>
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
+              <Skeleton height={10} />
+              <Skeleton height={10} />
             </Stack>
           </CardBody>
         </Card>

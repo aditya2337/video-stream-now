@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
 import type { Level } from "hls.js";
-import { Text, Dropdown } from "@video/monochrome";
+import { AspectRatio, Stack, Text, Cluster, Dropdown } from "@video/monochrome";
 import { recordView } from "@/lib/actions/view";
 
 type VideoPlayerProps = {
@@ -148,9 +148,9 @@ export default function VideoPlayer({
 
   if (error) {
     return (
-      <div className="flex aspect-video w-full items-center justify-center bg-[var(--mono-900)]">
+      <AspectRatio ratio="16/9" background="dark" center>
         <Text tone="muted">{error}</Text>
-      </div>
+      </AspectRatio>
     );
   }
 
@@ -169,27 +169,29 @@ export default function VideoPlayer({
   ];
 
   return (
-    <div className="relative w-full">
-      <video
-        ref={videoRef}
-        className="aspect-video w-full bg-[var(--mono-950)]"
-        controls
-        playsInline
-        crossOrigin="anonymous"
-        poster={thumbnailUrl || undefined}
-        onPlay={handlePlay}
-        onPause={() => setIsPlaying(false)}
-      />
+    <Stack gap={2}>
+      <AspectRatio ratio="16/9" background="dark">
+        <video
+          ref={videoRef}
+          style={{ width: "100%", height: "100%", objectFit: "contain" }}
+          controls
+          playsInline
+          crossOrigin="anonymous"
+          poster={thumbnailUrl || undefined}
+          onPlay={handlePlay}
+          onPause={() => setIsPlaying(false)}
+        />
+      </AspectRatio>
 
       {/* Quality selector — only show when HLS.js is active and levels are available */}
       {levels.length > 0 && (
-        <div className="mt-2 flex justify-end">
+        <Cluster justify="end">
           <Dropdown
             label={`Quality: ${getCurrentLabel()}`}
             items={qualityMenuItems}
           />
-        </div>
+        </Cluster>
       )}
-    </div>
+    </Stack>
   );
 }

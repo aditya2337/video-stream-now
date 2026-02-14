@@ -6,6 +6,7 @@ import { videos, users } from "@/lib/db/schema";
 import { eq, and, or } from "drizzle-orm";
 import { getPublicUrl } from "@/lib/storage";
 import {
+  AspectRatio,
   Container,
   Stack,
   Cluster,
@@ -105,7 +106,7 @@ export default async function WatchPage({
     return (
       <Container paddingY={10}>
         <Stack gap={6}>
-          <div className="flex aspect-video w-full max-w-4xl items-center justify-center bg-[var(--mono-100)]">
+          <AspectRatio ratio="16/9" background="subtle" center>
             <Stack gap={3} align="center">
               {video.status === "processing" && (
                 <>
@@ -149,7 +150,7 @@ export default async function WatchPage({
                 {video.status.charAt(0).toUpperCase() + video.status.slice(1)}
               </Badge>
             </Stack>
-          </div>
+          </AspectRatio>
 
           <Heading level={3}>{video.title}</Heading>
         </Stack>
@@ -173,9 +174,9 @@ export default async function WatchPage({
             thumbnailUrl={thumbnailUrl}
           />
         ) : (
-          <div className="flex aspect-video w-full items-center justify-center bg-[var(--mono-100)]">
+          <AspectRatio ratio="16/9" background="subtle" center>
             <Text tone="muted">Video stream not available.</Text>
-          </div>
+          </AspectRatio>
         )}
 
         {/* Video info */}
@@ -231,7 +232,7 @@ export default async function WatchPage({
         {video.description && (
           <>
             <Divider />
-            <Text size="sm" className="whitespace-pre-wrap">
+            <Text size="sm" whiteSpace="pre-wrap">
               {video.description}
             </Text>
           </>

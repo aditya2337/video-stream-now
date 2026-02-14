@@ -169,10 +169,10 @@ export default function UploadPage() {
             onDrop={() => setDragActive(false)}
           >
             <Stack gap={2}>
-              <Text size="lg" weight="semibold" className="text-center">
+              <Text size="lg" weight="semibold" align="center">
                 Drag and drop a video file
               </Text>
-              <Text size="sm" tone="muted" className="text-center">
+              <Text size="sm" tone="muted" align="center">
                 Or click to browse. Supports MP4, WebM, MOV, AVI, MKV.
               </Text>
             </Stack>
