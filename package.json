@@ -18,6 +18,8 @@
     "monochrome"
   ],
   "devDependencies": {
+    "@playwright/cli": "^0.1.0",
+    "@playwright/test": "^1.58.2",
     "@tailwindcss/postcss": "^4.1.18",
     "nx": "22.5.1",
     "tailwindcss": "^4.1.18"

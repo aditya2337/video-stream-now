@@ -68,6 +68,7 @@ function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              data-testid="login-email"
             />
             <Input
               label="Password"
@@ -76,6 +77,7 @@ function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              data-testid="login-password"
             />
             {error && <Alert tone="danger">{error}</Alert>}
             <Cluster justify="between" align="center">
@@ -90,7 +92,7 @@ function LoginForm() {
         </CardBody>
         <CardFooter>
           <Stack gap={3}>
-            <Button fullWidth type="submit" disabled={loading}>
+            <Button fullWidth type="submit" disabled={loading} data-testid="login-submit">
               {loading ? "Signing in..." : "Sign in"}
             </Button>
             <Button
