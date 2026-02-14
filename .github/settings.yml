@@ -60,8 +60,8 @@ branches:
           - build-and-test  # CI workflow job name
       
       # Additional protection settings
-      enforce_admins: false  # Don't enforce for develop branch
-      required_linear_history: false
+      enforce_admins: true  # Include administrators
+      required_linear_history: true  # Require linear history
       allow_force_pushes: false
       allow_deletions: false
       required_conversation_resolution: true
