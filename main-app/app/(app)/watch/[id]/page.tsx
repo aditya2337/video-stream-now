@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { videos, users, likes, subscriptions } from "@/lib/db/schema";
 import { eq, and, or, sql } from "drizzle-orm";
@@ -257,17 +258,17 @@ export default async function WatchPage({
           {/* Uploader info */}
           <Cluster justify="between">
             <Cluster gap={3}>
-              <a href={`/channel/${video.user.id}`}>
+              <Link href={`/channel/${video.user.id}`}>
                 <Avatar
                   name={video.user.name || ""}
                   src={video.user.image || undefined}
                   size="md"
                 />
-              </a>
+              </Link>
               <Stack gap={1}>
-                <a href={`/channel/${video.user.id}`}>
+                <Link href={`/channel/${video.user.id}`}>
                   <Text weight="semibold">{video.user.name || "Unknown"}</Text>
-                </a>
+                </Link>
               </Stack>
             </Cluster>
 

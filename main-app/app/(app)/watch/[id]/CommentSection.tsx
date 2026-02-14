@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useOptimistic, useState, useTransition } from "react";
+import Link from "next/link";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Stack,
@@ -254,20 +255,20 @@ function CommentItem({
     <div style={{ ...indentStyle, opacity: isPending ? 0.6 : 1 }}>
       <Stack gap={2}>
         <Cluster gap={2}>
-          <a href={`/channel/${comment.user.id}`}>
+          <Link href={`/channel/${comment.user.id}`}>
             <Avatar
               name={comment.user.name || ""}
               src={comment.user.image || undefined}
               size="sm"
             />
-          </a>
+          </Link>
           <Stack gap={1} style={{ flex: 1 }}>
             <Cluster gap={2}>
-              <a href={`/channel/${comment.user.id}`}>
+              <Link href={`/channel/${comment.user.id}`}>
                 <Text size="sm" weight="semibold">
                   {comment.user.name || "Unknown"}
                 </Text>
-              </a>
+              </Link>
               <Text size="xs" tone="muted">
                 {isPending ? "just now" : formatRelativeDate(comment.createdAt)}
               </Text>

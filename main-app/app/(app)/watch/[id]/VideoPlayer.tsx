@@ -50,25 +50,11 @@ export default function VideoPlayer({
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
-
-    // Native HLS support (Safari) — no hls.js needed
-    if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = hlsUrl;
-
-      const handleError = () => {
-        const mediaError = video.error;
-        console.error("[VideoPlayer] Native HLS error:", mediaError?.code, mediaError?.message);
-        setError("Failed to load video. Please try refreshing.");
-      };
-      video.addEventListener("error", handleError);
-
-      return () => {
-        video.removeEventListener("error", handleError);
-      };
+    if (!video) {
+      return;
     }
 
-    // Use hls.js for browsers without native HLS support
+    // Use hls.js even if native HLS is available, so we can control quality levels
     if (!Hls.isSupported()) {
       return;
     }
