@@ -321,19 +321,24 @@ Go worker will have its own `.env` / config with the same S3, Redis, Postgres, a
 
 ## Build Phases
 
-### Phase 1 — Database Schema
-- [ ] Add videos, comments, likes, subscriptions, categories, video_categories tables to Drizzle schema
-- [ ] Run Drizzle Kit migration
-- [ ] Seed categories
+### Phase 1 — Database Schema ✅
+- [x] Add videos, comments, likes, subscriptions, categories, video_categories tables to Drizzle schema
+- [x] Run Drizzle Kit migration
+- [x] Seed categories (14 categories)
 
-### Phase 2 — Upload Foundation
-- [ ] Set up S3-compatible storage client (`@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner`)
-- [ ] `createVideo` and `confirmUpload` server actions
-- [ ] Upload page UI (drag-and-drop, progress bar, metadata form)
-- [ ] Basic video list on home page (title, thumbnail placeholder, status)
+### Phase 2 — Upload Foundation ✅
+- [x] Set up S3-compatible storage client (`@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner`)
+- [x] Provider-agnostic storage abstraction (`lib/storage.ts`) — works with MinIO, Cloudflare R2, AWS S3
+- [x] Docker Compose with MinIO for local dev (auto-creates bucket)
+- [x] `createVideo`, `confirmUpload`, and `deleteVideo` server actions
+- [x] Upload page UI (DropZone drag-and-drop component, progress bar, metadata form)
+- [x] Public video feed on home page (`GET /api/videos`)
+- [x] Dedicated "My Videos" page at `/videos` (`GET /api/videos/mine`)
+- [x] Reusable `VideoGrid` component with configurable endpoint, query key, and empty states
+- [x] Categories API route (`GET /api/categories`)
 
 ### Phase 3 — Video Processing
-- [ ] Set up `docker-compose.yml` (Redis, Minio, Meilisearch)
+- [ ] Add Redis and Meilisearch to `docker-compose.yml`
 - [ ] Scaffold Go worker service at `services/video-processor/`
 - [ ] Implement FFmpeg transcoding pipeline (360p, 720p, 1080p HLS)
 - [ ] Thumbnail extraction
