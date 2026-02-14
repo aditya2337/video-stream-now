@@ -1,0 +1,76 @@
+- generic [active] [ref=e1]:
+  - button "Open Next.js Dev Tools" [ref=e29] [cursor=pointer]:
+    - img [ref=e30]
+  - alert [ref=e33]
+  - generic [ref=e34]:
+    - banner [ref=e35]:
+      - generic [ref=e37]:
+        - link "VideoStream" [ref=e38] [cursor=pointer]:
+          - /url: /
+          - paragraph [ref=e39]: VideoStream
+        - searchbox "Search videos" [ref=e42]
+        - generic [ref=e43]:
+          - link "My Videos" [ref=e44] [cursor=pointer]:
+            - /url: /videos
+            - button "My Videos" [ref=e45]
+          - link "Upload" [ref=e46] [cursor=pointer]:
+            - /url: /upload
+            - button "Upload" [ref=e47]
+          - link "AG" [ref=e48] [cursor=pointer]:
+            - /url: /profile
+            - generic [ref=e49]: AG
+          - button "Sign out" [ref=e51]
+    - main [ref=e52]:
+      - generic [ref=e54]:
+        - generic [ref=e55]:
+          - heading "Profile" [level=2] [ref=e56]
+          - paragraph [ref=e57]: Manage your account settings and linked sign-in methods.
+        - generic [ref=e58]:
+          - generic [ref=e60]:
+            - heading "Profile Information" [level=3] [ref=e61]
+            - paragraph [ref=e62]: Update your name and email address.
+          - generic [ref=e65]:
+            - generic [ref=e66]:
+              - generic [ref=e67]: AG
+              - generic [ref=e68]:
+                - paragraph [ref=e69]: Aditya GV
+                - paragraph [ref=e70]: adi@adi.com
+            - separator [ref=e71]
+            - generic [ref=e72]:
+              - generic [ref=e73]: Name
+              - textbox "Name" [ref=e74]:
+                - /placeholder: Your name
+                - text: Aditya GV
+            - generic [ref=e75]:
+              - generic [ref=e76]: Email
+              - textbox "Email" [ref=e77]:
+                - /placeholder: you@example.com
+                - text: adi@adi.com
+            - button "Save changes" [ref=e79]
+        - generic [ref=e80]:
+          - generic [ref=e82]:
+            - heading "Change Password" [level=3] [ref=e83]
+            - paragraph [ref=e84]: Update your account password.
+          - generic [ref=e87]:
+            - generic [ref=e88]:
+              - generic [ref=e89]: Current Password
+              - textbox "Current Password" [ref=e90]:
+                - /placeholder: Enter current password
+            - generic [ref=e91]:
+              - generic [ref=e92]: New Password
+              - textbox "New Password" [ref=e93]:
+                - /placeholder: Enter new password
+            - generic [ref=e94]:
+              - generic [ref=e95]: Confirm New Password
+              - textbox "Confirm New Password" [ref=e96]:
+                - /placeholder: Confirm new password
+            - button "Update password" [ref=e98]
+        - generic [ref=e99]:
+          - generic [ref=e101]:
+            - heading "Linked Accounts" [level=3] [ref=e102]
+            - paragraph [ref=e103]: Manage your connected sign-in methods.
+          - generic [ref=e106]:
+            - generic [ref=e107]:
+              - paragraph [ref=e108]: Google
+              - paragraph [ref=e109]: Link your Google account for quick sign-in
+            - button "Link Google" [ref=e110]

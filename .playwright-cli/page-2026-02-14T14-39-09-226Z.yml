@@ -1,0 +1,30 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e5]:
+        - heading "Welcome back" [level=3] [ref=e6]
+        - paragraph [ref=e7]: Sign in to manage your uploads and streams.
+      - generic [ref=e8]:
+        - generic [ref=e10]:
+          - generic [ref=e11]:
+            - generic [ref=e12]: Email
+            - textbox "Email" [ref=e13]:
+              - /placeholder: you@example.com
+              - text: user@example.com
+          - generic [ref=e14]:
+            - generic [ref=e15]: Password
+            - textbox "Password" [ref=e16]:
+              - /placeholder: Enter your password
+              - text: password123
+          - alert [ref=e34]:
+            - paragraph [ref=e35]: Invalid email or password
+          - generic [ref=e17]:
+            - generic [ref=e18]: Use your account email
+            - link "Create account" [ref=e19] [cursor=pointer]:
+              - /url: /register
+        - generic [ref=e21]:
+          - button "Sign in" [ref=e22]
+          - button "Continue with Google" [ref=e23]
+  - button "Open Next.js Dev Tools" [ref=e29] [cursor=pointer]:
+    - img [ref=e30]
+  - alert [ref=e33]

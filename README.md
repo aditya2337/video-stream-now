@@ -26,6 +26,23 @@ Run scripts from each package directory.
 
 ---
 
+## Available Skills & Tools
+
+- **Playwright CLI** is now available as a universal browser automation skill. Script browser actions, form filling, navigation, screenshots, and more from code, agents, or shell via:
+
+    See [`skills/playwright-cli/SKILL.md`](skills/playwright-cli/SKILL.md) for full command list and usage examples. This directory is discoverable by Opencode, GPT-based agents, and any manual user.
+
+Example quick start:
+
+```bash
+playwright-cli open https://playwright.dev
+playwright-cli click e15
+playwright-cli screenshot
+playwright-cli close
+```
+
+--
+
 ## End-to-End Testing (Playwright + MCP Agent)
 
 Agent-driven end-to-end (E2E) tests use the Playwright MCP server and Opencode (or similar agentic tools) to automatically generate, repair, and extend browser tests for critical user flows with minimal manual maintenance. 

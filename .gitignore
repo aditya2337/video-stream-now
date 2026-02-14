@@ -20,3 +20,4 @@ coverage/
 .opencode/test-results/
 .nx/cache
 .nx/workspace-data
+/snapshots
