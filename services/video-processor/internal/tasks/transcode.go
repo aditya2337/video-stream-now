@@ -28,13 +28,13 @@ type TranscodePayload struct {
 
 // Quality defines a transcoding target quality level.
 type Quality struct {
-	Name       string // e.g. "360p", "720p", "1080p"
-	Width      int
-	Height     int
+	Name         string // e.g. "360p", "720p", "1080p"
+	Width        int
+	Height       int
 	VideoBitrate string // e.g. "800k"
 	AudioBitrate string // e.g. "96k"
-	MaxRate    string
-	BufSize    string
+	MaxRate      string
+	BufSize      string
 }
 
 var qualities = []Quality{
@@ -250,6 +250,8 @@ func transcodeToHLS(inputPath, outputDir string, q Quality) error {
 		"-i", inputPath,
 		"-vf", fmt.Sprintf("scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2", q.Width, q.Height, q.Width, q.Height),
 		"-c:v", "libx264",
+		"-profile:v", "high",
+		"-pix_fmt", "yuv420p",
 		"-preset", "medium",
 		"-b:v", q.VideoBitrate,
 		"-maxrate", q.MaxRate,
@@ -259,8 +261,8 @@ func transcodeToHLS(inputPath, outputDir string, q Quality) error {
 		"-ac", "2",
 		"-ar", "44100",
 		"-f", "hls",
-		"-hls_time", "6",          // 6-second segments
-		"-hls_list_size", "0",     // Keep all segments in the playlist
+		"-hls_time", "6", // 6-second segments
+		"-hls_list_size", "0", // Keep all segments in the playlist
 		"-hls_segment_filename", segmentPattern,
 		"-hls_playlist_type", "vod",
 		playlistPath,

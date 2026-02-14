@@ -23,6 +23,7 @@ type Video = {
   status: string;
   visibility: string;
   thumbnailKey: string | null;
+  thumbnailUrl: string | null;
   duration: number | null;
   viewCount: number;
   likeCount: number;
@@ -149,26 +150,33 @@ export default function VideoGrid({
     <>
       <Grid columns={3} gap={5}>
         {videos.map((video) => (
-          <Card key={video.id}>
-            <CardBody>
-              <Stack gap={3}>
-                {/* Thumbnail placeholder */}
-                <div className="flex h-36 w-full items-center justify-center bg-[var(--mono-100)]">
-                  {video.thumbnailKey ? (
-                    <Text size="sm" tone="muted">
-                      Thumbnail
-                    </Text>
-                  ) : (
-                    <Text size="sm" tone="muted">
-                      No thumbnail
-                    </Text>
-                  )}
-                  {video.duration && (
-                    <span className="absolute bottom-2 right-2 bg-[var(--mono-900)] px-1.5 py-0.5 text-xs text-[var(--mono-0)]">
-                      {formatDuration(video.duration)}
-                    </span>
-                  )}
-                </div>
+          <Link
+            key={video.id}
+            href={`/watch/${video.id}`}
+            className="block no-underline"
+          >
+            <Card>
+              <CardBody>
+                <Stack gap={3}>
+                  {/* Thumbnail */}
+                  <div className="relative flex h-36 w-full items-center justify-center overflow-hidden bg-[var(--mono-100)]">
+                    {video.thumbnailUrl ? (
+                      <img
+                        src={video.thumbnailUrl}
+                        alt={video.title}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Text size="sm" tone="muted">
+                        No thumbnail
+                      </Text>
+                    )}
+                    {video.duration && (
+                      <span className="absolute bottom-2 right-2 bg-[var(--mono-900)] px-1.5 py-0.5 text-xs text-[var(--mono-0)]">
+                        {formatDuration(video.duration)}
+                      </span>
+                    )}
+                  </div>
 
                 {/* Video info */}
                 <Stack gap={1}>
@@ -205,7 +213,11 @@ export default function VideoGrid({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setDeleteTarget(video)}
+                    onClick={(e: React.MouseEvent) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setDeleteTarget(video);
+                    }}
                   >
                     Delete
                   </Button>
@@ -213,6 +225,7 @@ export default function VideoGrid({
               </Stack>
             </CardBody>
           </Card>
+          </Link>
         ))}
       </Grid>
 
