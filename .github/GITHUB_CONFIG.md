@@ -1,5 +1,7 @@
 # GitHub Configuration
 
+> **Note:** This file documents GitHub-specific configuration. For the main project README, see [`/README.md`](../README.md) in the repository root.
+
 This directory contains GitHub configuration files for the video-stream-now project, including workflows, Dependabot, and branch protection settings.
 
 ## 🔒 Branch Protection
