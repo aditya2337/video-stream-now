@@ -21,6 +21,8 @@ repository:
   enable_vulnerability_alerts: true
 
 # Branch protection rules
+# Note: Both main and develop branches use identical protection settings to ensure
+# consistent quality standards and git history practices across all integration branches.
 branches:
   - name: main
     protection:
