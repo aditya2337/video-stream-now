@@ -9,6 +9,7 @@ import (
 
 	"github.com/hibiken/asynq"
 	"github.com/video-streaming/video-processor/internal/db"
+	"github.com/video-streaming/video-processor/internal/search"
 	"github.com/video-streaming/video-processor/internal/storage"
 	"github.com/video-streaming/video-processor/internal/tasks"
 )
@@ -22,6 +23,8 @@ func main() {
 	s3AccessKey := envOrDefault("S3_ACCESS_KEY_ID", "minioadmin")
 	s3SecretKey := envOrDefault("S3_SECRET_ACCESS_KEY", "minioadmin")
 	s3Bucket := envOrDefault("S3_BUCKET_NAME", "video-streaming")
+	meiliURL := envOrDefault("MEILISEARCH_URL", "http://localhost:7700")
+	meiliKey := os.Getenv("MEILISEARCH_API_KEY") // Optional in dev
 
 	// Initialize dependencies
 	database, err := db.New(databaseURL)
@@ -41,8 +44,16 @@ func main() {
 		log.Fatalf("Failed to create S3 client: %v", err)
 	}
 
+	// Initialize Meilisearch client (optional — won't block transcoding if unavailable)
+	var searchClient *search.Client
+	searchClient, err = search.New(meiliURL, meiliKey)
+	if err != nil {
+		log.Printf("WARNING: Meilisearch unavailable, search indexing disabled: %v", err)
+		searchClient = nil
+	}
+
 	// Create the transcoding handler
-	handler := tasks.NewTranscodeHandler(database, s3Client)
+	handler := tasks.NewTranscodeHandler(database, s3Client, searchClient)
 
 	// Parse Redis connection
 	redisOpt, err := asynq.ParseRedisURI(redisURL)
@@ -78,9 +89,14 @@ func main() {
 	}()
 
 	log.Println("Video processor worker starting...")
-	log.Printf("  Redis:    %s", redisURL)
-	log.Printf("  Database: %s", maskDSN(databaseURL))
-	log.Printf("  S3:       %s/%s", s3Endpoint, s3Bucket)
+	log.Printf("  Redis:       %s", redisURL)
+	log.Printf("  Database:    %s", maskDSN(databaseURL))
+	log.Printf("  S3:          %s/%s", s3Endpoint, s3Bucket)
+	if searchClient != nil {
+		log.Printf("  Meilisearch: %s", meiliURL)
+	} else {
+		log.Println("  Meilisearch: disabled")
+	}
 
 	if err := srv.Run(mux); err != nil {
 		log.Fatalf("Worker failed: %v", err)

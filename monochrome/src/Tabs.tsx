@@ -10,11 +10,14 @@ type TabsProps = {
   active: string;
   onChange: (value: string) => void;
   className?: string;
+  /** Allow tabs to wrap onto multiple lines when they overflow. Default: false. */
+  wrap?: boolean;
 };
 
-export function Tabs({ tabs, active, onChange, className = "" }: TabsProps) {
+export function Tabs({ tabs, active, onChange, className = "", wrap = false }: TabsProps) {
+  const wrapClass = wrap ? "flex-wrap" : "";
   return (
-    <div className={`inline-flex border border-[var(--mono-200)] ${className}`.trim()}>
+    <div className={`inline-flex ${wrapClass} border border-[var(--mono-200)] ${className}`.trim()}>
       {tabs.map((tab) => {
         const isActive = tab.value === active;
         return (
@@ -22,7 +25,7 @@ export function Tabs({ tabs, active, onChange, className = "" }: TabsProps) {
             key={tab.value}
             type="button"
             onClick={() => onChange(tab.value)}
-            className={`px-4 py-2.5 text-sm font-semibold transition-colors duration-150 ${
+            className={`px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors duration-150 ${
               isActive
                 ? "bg-[var(--mono-900)] text-[var(--mono-0)]"
                 : "bg-[var(--mono-0)] text-[var(--mono-700)] hover:bg-[var(--mono-100)]"

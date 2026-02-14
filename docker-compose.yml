@@ -54,6 +54,7 @@ services:
     depends_on:
       - redis
       - minio
+      - meilisearch
     environment:
       REDIS_URL: redis://redis:6379
       DATABASE_URL: ${DATABASE_URL}
@@ -62,6 +63,8 @@ services:
       S3_ACCESS_KEY_ID: minioadmin
       S3_SECRET_ACCESS_KEY: minioadmin
       S3_BUCKET_NAME: video-streaming
+      MEILISEARCH_URL: http://meilisearch:7700
+      MEILISEARCH_API_KEY: ""
     restart: unless-stopped
 
 volumes:

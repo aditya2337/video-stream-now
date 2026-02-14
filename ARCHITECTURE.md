@@ -363,11 +363,11 @@ Go worker will have its own `.env` / config with the same S3, Redis, Postgres, a
 - [x] Subscribe/unsubscribe toggle
 - [x] Channel page (`/channel/[id]`) — user's videos + subscriber count
 
-### Phase 6 — Discovery
-- [ ] Meilisearch indexing (on video ready + on metadata update)
-- [ ] Search page (`/search`) with search bar + results grid
-- [ ] Category filter tabs on home page
-- [ ] Home feed ranking (recent, trending, most viewed)
+### Phase 6 — Discovery ✅
+- [x] Meilisearch indexing (on video ready + on metadata update)
+- [x] Search page (`/search`) with search bar + results grid
+- [x] Category filter tabs on home page
+- [x] Home feed ranking (recent, trending, most viewed)
 
 ### Phase 7 — Polish
 - [ ] Infinite scroll (cursor-based pagination)
