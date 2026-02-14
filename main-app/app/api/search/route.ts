@@ -45,6 +45,7 @@ export async function GET(req: NextRequest) {
       estimatedTotalHits: results.estimatedTotalHits,
       limit: results.limit,
       offset: results.offset,
+      hasMore: results.offset + results.limit < (results.estimatedTotalHits ?? 0),
     });
   } catch (error) {
     console.error("Search error:", error);

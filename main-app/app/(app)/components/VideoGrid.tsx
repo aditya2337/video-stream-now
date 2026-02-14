@@ -1,7 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   Stack,
   Grid,
@@ -15,7 +19,8 @@ import {
   LinkOverlay,
 } from "@video/monochrome";
 import { Card, CardBody } from "@video/monochrome";
-import { deleteVideo } from "@/lib/actions/video";
+import { deleteVideo, retryProcessing } from "@/lib/actions/video";
+import { useIntersectionObserver } from "@/lib/hooks/use-intersection-observer";
 
 type Video = {
   id: string;
@@ -35,6 +40,12 @@ type Video = {
     name: string | null;
     image: string | null;
   };
+};
+
+type PaginatedResponse = {
+  data: Video[];
+  nextCursor: string | null;
+  hasMore: boolean;
 };
 
 const statusTone: Record<string, "solid" | "subtle" | "outline"> = {
@@ -72,7 +83,11 @@ type VideoGridProps = {
   emptyTitle?: string;
   emptyAction?: { label: string; href: string };
   showStatus?: boolean;
-  /** When the API returns a wrapped object (e.g. { videos: [...] }), specify the key to extract the array from. */
+  /**
+   * When the API returns a wrapped object (e.g. `{ videos: [...], nextCursor, hasMore }`),
+   * specify the key to extract the video array from. The `nextCursor` and `hasMore`
+   * fields are read from the top-level response.
+   */
   responseKey?: string;
 };
 
@@ -86,20 +101,46 @@ export default function VideoGrid({
 }: VideoGridProps) {
   const queryClient = useQueryClient();
   const [deleteTarget, setDeleteTarget] = useState<Video | null>(null);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [retryError, setRetryError] = useState<string | null>(null);
 
   const {
-    data: videos = [],
+    data,
     isLoading,
     error,
-  } = useQuery<Video[]>({
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery<PaginatedResponse>({
     queryKey: [queryKey],
-    queryFn: async () => {
-      const res = await fetch(endpoint);
+    queryFn: async ({ pageParam }) => {
+      const url = new URL(endpoint, window.location.origin);
+      if (pageParam) {
+        url.searchParams.set("cursor", pageParam as string);
+      }
+      const res = await fetch(url.toString());
       if (!res.ok) throw new Error("Failed to fetch videos");
       const json = await res.json();
-      return responseKey ? json[responseKey] : json;
+
+      // If responseKey is specified, extract the video array from the response
+      // but keep nextCursor/hasMore from the top level
+      if (responseKey) {
+        return {
+          data: json[responseKey] ?? [],
+          nextCursor: json.nextCursor ?? null,
+          hasMore: json.hasMore ?? false,
+        };
+      }
+      return json;
+    },
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => {
+      if (!lastPage.hasMore) return undefined;
+      return lastPage.nextCursor ?? undefined;
     },
   });
+
+  const allVideos = data?.pages.flatMap((page) => page.data) ?? [];
 
   const deleteMutation = useMutation({
     mutationFn: (videoId: string) => deleteVideo(videoId),
@@ -112,9 +153,38 @@ export default function VideoGrid({
     },
   });
 
+  const retryMutation = useMutation({
+    mutationFn: (videoId: string) => retryProcessing(videoId),
+    onMutate: (videoId) => {
+      setRetryingId(videoId);
+      setRetryError(null);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [queryKey] });
+      setRetryingId(null);
+    },
+    onError: (err) => {
+      setRetryError(
+        err instanceof Error ? err.message : "Failed to retry processing"
+      );
+      setRetryingId(null);
+    },
+  });
+
+  const handleLoadMore = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const sentinelRef = useIntersectionObserver(
+    handleLoadMore,
+    !!hasNextPage && !isFetchingNextPage
+  );
+
   if (isLoading) {
     return (
-      <Grid columns={3} gap={5}>
+      <Grid columns={{ base: 1, sm: 2, lg: 3 }} gap={5}>
         {Array.from({ length: 6 }).map((_, i) => (
           <Card key={i}>
             <CardBody>
@@ -136,7 +206,7 @@ export default function VideoGrid({
     );
   }
 
-  if (videos.length === 0) {
+  if (allVideos.length === 0) {
     return (
       <Stack gap={4}>
         <Text tone="muted">{emptyTitle}</Text>
@@ -153,8 +223,8 @@ export default function VideoGrid({
 
   return (
     <>
-      <Grid columns={3} gap={5}>
-        {videos.map((video) => (
+      <Grid columns={{ base: 1, sm: 2, lg: 3 }} gap={5}>
+        {allVideos.map((video) => (
           <LinkOverlay key={video.id} href={`/watch/${video.id}`}>
             <Card>
               <CardBody>
@@ -201,19 +271,42 @@ export default function VideoGrid({
                   </Cluster>
                 </Stack>
 
-                {/* Delete action — only shown on My Videos */}
+                {/* Actions — only shown on My Videos */}
                 {showStatus && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e: React.MouseEvent) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setDeleteTarget(video);
-                    }}
-                  >
-                    Delete
-                  </Button>
+                  <Stack gap={2}>
+                    <Cluster gap={2}>
+                      {video.status === "failed" && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={retryMutation.isPending}
+                          onClick={(e: React.MouseEvent) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            retryMutation.mutate(video.id);
+                          }}
+                        >
+                          {retryingId === video.id ? "Retrying..." : "Retry"}
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e: React.MouseEvent) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setDeleteTarget(video);
+                        }}
+                      >
+                        Delete
+                      </Button>
+                    </Cluster>
+                    {retryError && retryingId === null && video.status === "failed" && (
+                      <Text size="xs" tone="muted">
+                        {retryError}
+                      </Text>
+                    )}
+                  </Stack>
                 )}
               </Stack>
             </CardBody>
@@ -221,6 +314,26 @@ export default function VideoGrid({
           </LinkOverlay>
         ))}
       </Grid>
+
+      {/* Infinite scroll sentinel */}
+      <div ref={sentinelRef} />
+
+      {/* Loading indicator for next page */}
+      {isFetchingNextPage && (
+        <Grid columns={{ base: 1, sm: 2, lg: 3 }} gap={5}>
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Card key={i}>
+              <CardBody>
+                <Stack gap={3}>
+                  <Skeleton height={36} />
+                  <Skeleton height={4} width="3/4" />
+                  <Skeleton height={3} width="1/2" />
+                </Stack>
+              </CardBody>
+            </Card>
+          ))}
+        </Grid>
+      )}
 
       {/* Delete confirmation modal */}
       <Modal

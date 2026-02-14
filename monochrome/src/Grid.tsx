@@ -27,13 +27,30 @@ const columnsMap = {
   4: "grid-cols-4",
 };
 
+const responsiveColumnsMap = {
+  sm: { 1: "sm:grid-cols-1", 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-4" },
+  md: { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-4" },
+  lg: { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" },
+  xl: { 1: "xl:grid-cols-1", 2: "xl:grid-cols-2", 3: "xl:grid-cols-3", 4: "xl:grid-cols-4" },
+} as const;
+
 type GridGap = keyof typeof space;
 type GridAlign = keyof typeof alignMap;
-type GridColumns = keyof typeof columnsMap;
+type GridColumnCount = keyof typeof columnsMap;
+type Breakpoint = keyof typeof responsiveColumnsMap;
+
+type ResponsiveColumns = {
+  base?: GridColumnCount;
+  sm?: GridColumnCount;
+  md?: GridColumnCount;
+  lg?: GridColumnCount;
+  xl?: GridColumnCount;
+};
 
 type GridProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
-  columns?: GridColumns;
+  /** Number of columns. Pass a number for a fixed grid, or an object for responsive breakpoints. */
+  columns?: GridColumnCount | ResponsiveColumns;
   gap?: GridGap;
   align?: GridAlign;
 };
@@ -48,8 +65,25 @@ export default function Grid({
 }: GridProps) {
   const gapClass = space[gap];
   const alignClass = align ? alignMap[align] : "";
-  const columnsClass = columnsMap[columns];
-  const classes = `grid ${columnsClass} ${gapClass} ${alignClass} ${className}`.trim();
+
+  let columnsClass: string;
+  if (typeof columns === "number") {
+    columnsClass = columnsMap[columns];
+  } else {
+    const parts: string[] = [];
+    if (columns.base !== undefined) {
+      parts.push(columnsMap[columns.base]);
+    }
+    for (const bp of ["sm", "md", "lg", "xl"] as Breakpoint[]) {
+      if (columns[bp] !== undefined) {
+        parts.push(responsiveColumnsMap[bp][columns[bp]!]);
+      }
+    }
+    columnsClass = parts.join(" ");
+  }
+
+  const classes =
+    `grid ${columnsClass} ${gapClass} ${alignClass} ${className}`.trim();
 
   return (
     <div className={classes} {...props}>

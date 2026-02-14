@@ -15,11 +15,14 @@ import {
   Avatar,
   Badge,
   Divider,
+  SidebarLayout,
 } from "@video/monochrome";
 import VideoPlayer from "./VideoPlayer";
 import LikeButton from "./LikeButton";
 import SubscribeButton from "../../components/SubscribeButton";
 import CommentSection from "./CommentSection";
+import RelatedVideos from "./RelatedVideos";
+import RetryButton from "./RetryButton";
 
 function formatDuration(seconds: number | null) {
   if (!seconds) return null;
@@ -105,6 +108,8 @@ export default async function WatchPage({
   const video = results[0];
 
   // Show processing/error states for non-ready videos
+  const isOwner = userId === video.userId;
+
   if (video.status !== "ready") {
     return (
       <Container paddingY={10}>
@@ -138,9 +143,12 @@ export default async function WatchPage({
                     Processing failed
                   </Text>
                   <Text tone="muted">
-                    Something went wrong while processing this video. Please try
-                    uploading again.
+                    Something went wrong while processing this video.
+                    {isOwner
+                      ? " You can retry processing or re-upload the video."
+                      : " Please check back later."}
                   </Text>
+                  {isOwner && <RetryButton videoId={video.id} />}
                 </>
               )}
               <Badge
@@ -187,7 +195,6 @@ export default async function WatchPage({
   const isLiked = !!likeRow;
   const isSubscribed = !!subRow;
   const subscriberCount = subscriberCountResult[0]?.count ?? 0;
-  const isOwner = userId === video.user.id;
 
   const hlsUrl = video.hlsKey ? getPublicUrl(video.hlsKey) : null;
   const thumbnailUrl = video.thumbnailKey
@@ -196,93 +203,97 @@ export default async function WatchPage({
 
   return (
     <Container paddingY={6} maxWidth="lg">
-      <Stack gap={5}>
-        {/* Video player */}
-        {hlsUrl ? (
-          <VideoPlayer
-            hlsUrl={hlsUrl}
-            videoId={video.id}
-            thumbnailUrl={thumbnailUrl}
-          />
-        ) : (
-          <AspectRatio ratio="16/9" background="subtle" center>
-            <Text tone="muted">Video stream not available.</Text>
-          </AspectRatio>
-        )}
+      <SidebarLayout
+        sidebar={<RelatedVideos videoId={video.id} />}
+        sidebarWidth={360}
+        gap={6}
+      >
+        {/* Main content */}
+        <Stack gap={5}>
+          {/* Video player */}
+          {hlsUrl ? (
+            <VideoPlayer
+              hlsUrl={hlsUrl}
+              videoId={video.id}
+              thumbnailUrl={thumbnailUrl}
+            />
+          ) : (
+            <AspectRatio ratio="16/9" background="subtle" center>
+              <Text tone="muted">Video stream not available.</Text>
+            </AspectRatio>
+          )}
 
-        {/* Video info */}
-        <Stack gap={3}>
-          <Heading level={3}>{video.title}</Heading>
+          {/* Video info */}
+          <Stack gap={3}>
+            <Heading level={3}>{video.title}</Heading>
 
+            <Cluster justify="between">
+              <Cluster gap={3}>
+                <Text size="sm" tone="muted">
+                  {formatViewCount(video.viewCount)}
+                </Text>
+                <Text size="sm" tone="muted">
+                  {formatDate(video.createdAt)}
+                </Text>
+                {video.duration && (
+                  <Text size="sm" tone="muted">
+                    {formatDuration(video.duration)}
+                  </Text>
+                )}
+              </Cluster>
+
+              <Cluster gap={2}>
+                <LikeButton
+                  videoId={video.id}
+                  initialLiked={isLiked}
+                  initialCount={video.likeCount}
+                />
+              </Cluster>
+            </Cluster>
+          </Stack>
+
+          <Divider />
+
+          {/* Uploader info */}
           <Cluster justify="between">
             <Cluster gap={3}>
-              <Text size="sm" tone="muted">
-                {formatViewCount(video.viewCount)}
-              </Text>
-              <Text size="sm" tone="muted">
-                {formatDate(video.createdAt)}
-              </Text>
-              {video.duration && (
-                <Text size="sm" tone="muted">
-                  {formatDuration(video.duration)}
-                </Text>
-              )}
-            </Cluster>
-
-            <Cluster gap={2}>
-              <LikeButton
-                videoId={video.id}
-                initialLiked={isLiked}
-                initialCount={video.likeCount}
-              />
-            </Cluster>
-          </Cluster>
-        </Stack>
-
-        <Divider />
-
-        {/* Uploader info */}
-        <Cluster justify="between">
-          <Cluster gap={3}>
-            <a href={`/channel/${video.user.id}`}>
-              <Avatar
-                name={video.user.name || ""}
-                src={video.user.image || undefined}
-                size="md"
-              />
-            </a>
-            <Stack gap={1}>
               <a href={`/channel/${video.user.id}`}>
-                <Text weight="semibold">{video.user.name || "Unknown"}</Text>
+                <Avatar
+                  name={video.user.name || ""}
+                  src={video.user.image || undefined}
+                  size="md"
+                />
               </a>
-              <Text size="xs" tone="muted">
-                {subscriberCount}{" "}
-                {subscriberCount === 1 ? "subscriber" : "subscribers"}
-              </Text>
-            </Stack>
+              <Stack gap={1}>
+                <a href={`/channel/${video.user.id}`}>
+                  <Text weight="semibold">{video.user.name || "Unknown"}</Text>
+                </a>
+              </Stack>
+            </Cluster>
+
+            <SubscribeButton
+              channelId={video.user.id}
+              initialSubscribed={isSubscribed}
+              isOwner={isOwner}
+              initialCount={subscriberCount}
+            />
           </Cluster>
 
-          <SubscribeButton
-            channelId={video.user.id}
-            initialSubscribed={isSubscribed}
-            isOwner={isOwner}
-          />
-        </Cluster>
+          {/* Description */}
+          {video.description && (
+            <>
+              <Divider />
+              <Text size="sm" whiteSpace="pre-wrap">
+                {video.description}
+              </Text>
+            </>
+          )}
 
-        {/* Description */}
-        {video.description && (
-          <>
-            <Divider />
-            <Text size="sm" whiteSpace="pre-wrap">
-              {video.description}
-            </Text>
-          </>
-        )}
-
-        {/* Comments */}
-        <Divider />
-        <CommentSection videoId={video.id} currentUserId={userId} />
-      </Stack>
+          {/* Comments */}
+          <Divider />
+          <CommentSection videoId={video.id} currentUserId={userId} />
+        </Stack>
+      </SidebarLayout>
     </Container>
   );
 }

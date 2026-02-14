@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { comments, users } from "@/lib/db/schema";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 type CommentWithReplies = {
@@ -29,8 +29,8 @@ export async function GET(
   const { id: videoId } = await params;
 
   const { searchParams } = new URL(req.url);
-  const limit = Math.min(parseInt(searchParams.get("limit") || "50"), 100);
-  const offset = parseInt(searchParams.get("offset") || "0");
+  const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
+  const cursor = searchParams.get("cursor") || null;
 
   // Fetch all comments for this video (top-level + replies)
   // We fetch them all at once and build the tree in memory — this is simpler
@@ -70,12 +70,24 @@ export async function GET(
     }
   }
 
-  // Paginate top-level comments only (replies are nested within)
-  const paginated = topLevel.slice(offset, offset + limit);
+  // Cursor-based pagination on top-level comments (sorted by createdAt ASC)
+  // Cursor is the id of the last comment in the previous page
+  let startIndex = 0;
+  if (cursor) {
+    const cursorIndex = topLevel.findIndex((c) => c.id === cursor);
+    if (cursorIndex !== -1) {
+      startIndex = cursorIndex + 1;
+    }
+  }
+
+  const paginated = topLevel.slice(startIndex, startIndex + limit);
+  const hasMore = startIndex + limit < topLevel.length;
+  const nextCursor = hasMore ? paginated[paginated.length - 1]?.id ?? null : null;
 
   return NextResponse.json({
     comments: paginated,
     total: topLevel.length,
-    hasMore: offset + limit < topLevel.length,
+    hasMore,
+    nextCursor,
   });
 }

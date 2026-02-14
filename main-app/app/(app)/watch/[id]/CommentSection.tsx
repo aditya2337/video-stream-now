@@ -1,7 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   Stack,
   Text,
@@ -29,10 +33,11 @@ type Comment = {
   replies: Comment[];
 };
 
-type CommentsResponse = {
+type CommentsPage = {
   comments: Comment[];
   total: number;
   hasMore: boolean;
+  nextCursor: string | null;
 };
 
 type CommentSectionProps = {
@@ -248,19 +253,42 @@ export default function CommentSection({
     data,
     isLoading,
     error,
-  } = useQuery<CommentsResponse>({
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery<CommentsPage>({
     queryKey: ["comments", videoId],
-    queryFn: async () => {
-      const res = await fetch(`/api/videos/${videoId}/comments`);
+    queryFn: async ({ pageParam }) => {
+      const params = new URLSearchParams();
+      if (pageParam) {
+        params.set("cursor", pageParam as string);
+      }
+      const res = await fetch(
+        `/api/videos/${videoId}/comments?${params.toString()}`
+      );
       if (!res.ok) throw new Error("Failed to fetch comments");
       return res.json();
     },
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => {
+      if (!lastPage.hasMore) return undefined;
+      return lastPage.nextCursor ?? undefined;
+    },
   });
+
+  const allComments = data?.pages.flatMap((page) => page.comments) ?? [];
+  const totalComments = data?.pages[0]?.total ?? 0;
+
+  const handleLoadMore = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
     <Stack gap={4}>
       <Text size="lg" weight="semibold">
-        Comments {data ? `(${data.total})` : ""}
+        Comments {data ? `(${totalComments})` : ""}
       </Text>
 
       {/* New comment form */}
@@ -287,13 +315,13 @@ export default function CommentSection({
         <Text tone="muted">Failed to load comments. Please try again.</Text>
       )}
 
-      {data && data.comments.length === 0 && (
+      {data && allComments.length === 0 && (
         <Text tone="muted">No comments yet. Be the first to comment!</Text>
       )}
 
-      {data && data.comments.length > 0 && (
+      {allComments.length > 0 && (
         <Stack gap={4}>
-          {data.comments.map((comment) => (
+          {allComments.map((comment) => (
             <CommentItem
               key={comment.id}
               comment={comment}
@@ -301,6 +329,18 @@ export default function CommentSection({
               currentUserId={currentUserId}
             />
           ))}
+
+          {/* Load more button for comments */}
+          {hasNextPage && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleLoadMore}
+              disabled={isFetchingNextPage}
+            >
+              {isFetchingNextPage ? "Loading..." : "Load more comments"}
+            </Button>
+          )}
         </Stack>
       )}
     </Stack>
