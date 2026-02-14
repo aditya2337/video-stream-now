@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Button, Text, Stack } from "@video/monochrome";
+import { Button, Text } from "@video/monochrome";
 import { toggleLike } from "@/lib/actions/like";
 
 type LikeButtonProps = {

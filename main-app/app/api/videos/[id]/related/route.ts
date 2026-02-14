@@ -5,7 +5,7 @@ import {
   users,
   videoCategories,
 } from "@/lib/db/schema";
-import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicUrl } from "@/lib/storage";
 
@@ -53,7 +53,17 @@ export async function GET(
 
   const categoryIds = currentCategories.map((c) => c.categoryId);
 
-  const relatedMap = new Map<string, { video: any; score: number }>();
+  type RelatedVideo = {
+    id: string;
+    title: string;
+    thumbnailKey: string | null;
+    duration: number | null;
+    viewCount: number;
+    createdAt: Date;
+    user: { id: string; name: string | null; image: string | null };
+  };
+
+  const relatedMap = new Map<string, { video: RelatedVideo; score: number }>();
 
   // Strategy 1: Videos sharing categories (highest relevance)
   if (categoryIds.length > 0) {

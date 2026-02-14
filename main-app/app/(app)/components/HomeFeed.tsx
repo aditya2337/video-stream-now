@@ -11,7 +11,6 @@ import {
   Thumbnail,
   LinkOverlay,
   Select,
-  Button,
 } from "@video/monochrome";
 import { Card, CardBody } from "@video/monochrome";
 import { Tabs } from "@video/monochrome";
