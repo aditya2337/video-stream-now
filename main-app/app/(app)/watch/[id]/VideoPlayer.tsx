@@ -28,12 +28,18 @@ export default function VideoPlayer({
   const viewRecordedRef = useRef(false);
   const [levels, setLevels] = useState<QualityLevel[]>([]);
   const [currentLevel, setCurrentLevel] = useState(-1); // -1 = Auto
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [autoResolvedLevel, setAutoResolvedLevel] = useState(-1);
   const [error, setError] = useState<string | null>(null);
+
+  // Check HLS support outside the effect to avoid calling setState in effect body
+  const hlsUnsupported =
+    typeof window !== "undefined" &&
+    !Hls.isSupported() &&
+    typeof document !== "undefined" &&
+    !document.createElement("video").canPlayType("application/vnd.apple.mpegurl");
 
   // Record view once per session when playback starts
   const handlePlay = useCallback(() => {
-    setIsPlaying(true);
     if (!viewRecordedRef.current) {
       viewRecordedRef.current = true;
       recordView(videoId).catch(() => {
@@ -64,9 +70,6 @@ export default function VideoPlayer({
 
     // Use hls.js for browsers without native HLS support
     if (!Hls.isSupported()) {
-      setError(
-        "Your browser does not support HLS playback. Please try a modern browser."
-      );
       return;
     }
 
@@ -97,7 +100,8 @@ export default function VideoPlayer({
     });
 
     hls.on(Hls.Events.LEVEL_SWITCHED, (_event, data) => {
-      setCurrentLevel(data.level);
+      setAutoResolvedLevel(data.level);
+      setCurrentLevel(hls.currentLevel);
     });
 
     hls.on(Hls.Events.ERROR, (_event, data) => {
@@ -135,9 +139,8 @@ export default function VideoPlayer({
   function getCurrentLabel(): string {
     if (currentLevel === -1) {
       // Show the auto-selected resolution when in auto mode
-      const hls = hlsRef.current;
-      if (hls && hls.currentLevel >= 0 && levels.length > 0) {
-        const activeLevel = levels.find((l) => l.index === hls.currentLevel);
+      if (autoResolvedLevel >= 0 && levels.length > 0) {
+        const activeLevel = levels.find((l) => l.index === autoResolvedLevel);
         return activeLevel ? `Auto (${activeLevel.label})` : "Auto";
       }
       return "Auto";
@@ -146,10 +149,12 @@ export default function VideoPlayer({
     return level ? level.label : "Auto";
   }
 
-  if (error) {
+  if (error || hlsUnsupported) {
     return (
       <AspectRatio ratio="16/9" background="dark" center>
-        <Text tone="muted">{error}</Text>
+        <Text tone="muted">
+          {error || "Your browser does not support HLS playback. Please try a modern browser."}
+        </Text>
       </AspectRatio>
     );
   }
@@ -179,7 +184,6 @@ export default function VideoPlayer({
           crossOrigin="anonymous"
           poster={thumbnailUrl || undefined}
           onPlay={handlePlay}
-          onPause={() => setIsPlaying(false)}
         />
       </AspectRatio>
 
