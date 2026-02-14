@@ -2,8 +2,8 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { videos, users } from "@/lib/db/schema";
-import { eq, and, or } from "drizzle-orm";
+import { videos, users, likes, subscriptions } from "@/lib/db/schema";
+import { eq, and, or, sql } from "drizzle-orm";
 import { getPublicUrl } from "@/lib/storage";
 import {
   AspectRatio,
@@ -17,6 +17,9 @@ import {
   Divider,
 } from "@video/monochrome";
 import VideoPlayer from "./VideoPlayer";
+import LikeButton from "./LikeButton";
+import SubscribeButton from "../../components/SubscribeButton";
+import CommentSection from "./CommentSection";
 
 function formatDuration(seconds: number | null) {
   if (!seconds) return null;
@@ -158,6 +161,34 @@ export default async function WatchPage({
     );
   }
 
+  // Fetch like status and subscription status in parallel
+  const [likeRow, subRow, subscriberCountResult] = await Promise.all([
+    db
+      .select()
+      .from(likes)
+      .where(and(eq(likes.userId, userId), eq(likes.videoId, video.id)))
+      .then((rows) => rows[0]),
+    db
+      .select()
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.subscriberId, userId),
+          eq(subscriptions.channelId, video.user.id)
+        )
+      )
+      .then((rows) => rows[0]),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(subscriptions)
+      .where(eq(subscriptions.channelId, video.user.id)),
+  ]);
+
+  const isLiked = !!likeRow;
+  const isSubscribed = !!subRow;
+  const subscriberCount = subscriberCountResult[0]?.count ?? 0;
+  const isOwner = userId === video.user.id;
+
   const hlsUrl = video.hlsKey ? getPublicUrl(video.hlsKey) : null;
   const thumbnailUrl = video.thumbnailKey
     ? getPublicUrl(video.thumbnailKey)
@@ -199,13 +230,11 @@ export default async function WatchPage({
             </Cluster>
 
             <Cluster gap={2}>
-              <Text size="sm" tone="muted">
-                {video.likeCount} {video.likeCount === 1 ? "like" : "likes"}
-              </Text>
-              <Text size="sm" tone="muted">
-                {video.commentCount}{" "}
-                {video.commentCount === 1 ? "comment" : "comments"}
-              </Text>
+              <LikeButton
+                videoId={video.id}
+                initialLiked={isLiked}
+                initialCount={video.likeCount}
+              />
             </Cluster>
           </Cluster>
         </Stack>
@@ -213,19 +242,31 @@ export default async function WatchPage({
         <Divider />
 
         {/* Uploader info */}
-        <Cluster gap={3}>
-          <a href={`/channel/${video.user.id}`}>
-            <Avatar
-              name={video.user.name || ""}
-              src={video.user.image || undefined}
-              size="md"
-            />
-          </a>
-          <Stack gap={1}>
+        <Cluster justify="between">
+          <Cluster gap={3}>
             <a href={`/channel/${video.user.id}`}>
-              <Text weight="semibold">{video.user.name || "Unknown"}</Text>
+              <Avatar
+                name={video.user.name || ""}
+                src={video.user.image || undefined}
+                size="md"
+              />
             </a>
-          </Stack>
+            <Stack gap={1}>
+              <a href={`/channel/${video.user.id}`}>
+                <Text weight="semibold">{video.user.name || "Unknown"}</Text>
+              </a>
+              <Text size="xs" tone="muted">
+                {subscriberCount}{" "}
+                {subscriberCount === 1 ? "subscriber" : "subscribers"}
+              </Text>
+            </Stack>
+          </Cluster>
+
+          <SubscribeButton
+            channelId={video.user.id}
+            initialSubscribed={isSubscribed}
+            isOwner={isOwner}
+          />
         </Cluster>
 
         {/* Description */}
@@ -237,6 +278,10 @@ export default async function WatchPage({
             </Text>
           </>
         )}
+
+        {/* Comments */}
+        <Divider />
+        <CommentSection videoId={video.id} currentUserId={userId} />
       </Stack>
     </Container>
   );
