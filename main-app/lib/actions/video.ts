@@ -4,7 +4,8 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { videos, categories, videoCategories } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import { getUploadPresignedUrl } from "@/lib/storage";
+import { getUploadPresignedUrl, deleteObjects } from "@/lib/storage";
+import { enqueueTranscodeJob } from "@/lib/queue";
 
 export async function createVideo(data: {
   title: string;
@@ -121,8 +122,11 @@ export async function confirmUpload(videoId: string) {
     .where(eq(videos.id, videoId))
     .returning();
 
-  // TODO (Phase 3): Enqueue processing job in Redis
-  // await enqueueTranscodeJob({ videoId, rawKey: video.rawKey });
+  // Enqueue processing job for the Go transcoding worker
+  await enqueueTranscodeJob({
+    videoId,
+    rawKey: video.rawKey!,
+  });
 
   return updated;
 }
@@ -149,8 +153,8 @@ export async function deleteVideo(videoId: string) {
 
   await db.delete(videos).where(eq(videos.id, videoId));
 
-  // TODO (Phase 3): Delete files from storage
-  // await deleteStorageObjects(video.rawKey, video.hlsKey, video.thumbnailKey);
+  // Delete all associated files from storage (raw, HLS, thumbnail)
+  await deleteObjects(video.rawKey, video.hlsKey, video.thumbnailKey);
 
   return { success: true };
 }

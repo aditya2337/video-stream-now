@@ -1,4 +1,9 @@
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  S3Client,
+  PutObjectCommand,
+  DeleteObjectCommand,
+  ListObjectsV2Command,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 /**
@@ -44,4 +49,82 @@ export async function getUploadPresignedUrl(key: string, contentType: string) {
 export function getPublicUrl(key: string) {
   const base = process.env.S3_PUBLIC_URL!;
   return `${base}/${key}`;
+}
+
+/**
+ * Delete a single object from the bucket.
+ */
+export async function deleteObject(key: string) {
+  await s3.send(
+    new DeleteObjectCommand({
+      Bucket: BUCKET,
+      Key: key,
+    })
+  );
+}
+
+/**
+ * Delete all objects under a prefix (e.g. "raw/{videoId}/" or "processed/{videoId}/").
+ * S3 doesn't have "delete folder", so we list + delete each object.
+ */
+async function deletePrefix(prefix: string) {
+  let continuationToken: string | undefined;
+
+  do {
+    const listing = await s3.send(
+      new ListObjectsV2Command({
+        Bucket: BUCKET,
+        Prefix: prefix,
+        ContinuationToken: continuationToken,
+      })
+    );
+
+    if (listing.Contents) {
+      await Promise.all(
+        listing.Contents.map((obj) =>
+          obj.Key ? deleteObject(obj.Key) : Promise.resolve()
+        )
+      );
+    }
+
+    continuationToken = listing.NextContinuationToken;
+  } while (continuationToken);
+}
+
+/**
+ * Delete all storage objects associated with a video.
+ * Cleans up raw upload, processed HLS files, and thumbnail.
+ */
+export async function deleteObjects(
+  rawKey: string | null,
+  hlsKey: string | null,
+  thumbnailKey: string | null
+) {
+  const promises: Promise<void>[] = [];
+
+  // Delete raw upload file
+  if (rawKey) {
+    promises.push(deleteObject(rawKey));
+  }
+
+  // Delete processed HLS directory (all segments + playlists)
+  // hlsKey is like "processed/{videoId}/master.m3u8", so delete the whole prefix
+  if (hlsKey) {
+    const prefix = hlsKey.substring(0, hlsKey.lastIndexOf("/") + 1);
+    promises.push(deletePrefix(prefix));
+  } else if (rawKey) {
+    // Even if hlsKey isn't set, try cleaning up the processed directory
+    // rawKey is "raw/{videoId}/filename.mp4" → videoId is the second segment
+    const videoId = rawKey.split("/")[1];
+    if (videoId) {
+      promises.push(deletePrefix(`processed/${videoId}/`));
+    }
+  }
+
+  // Delete thumbnail (if not already covered by the prefix deletion above)
+  if (thumbnailKey && !hlsKey) {
+    promises.push(deleteObject(thumbnailKey));
+  }
+
+  await Promise.all(promises);
 }

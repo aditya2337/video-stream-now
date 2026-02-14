@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Stack,
   Grid,
@@ -9,8 +10,10 @@ import {
   Skeleton,
   Button,
   Cluster,
+  Modal,
 } from "@video/monochrome";
 import { Card, CardBody } from "@video/monochrome";
+import { deleteVideo } from "@/lib/actions/video";
 import Link from "next/link";
 
 type Video = {
@@ -76,6 +79,9 @@ export default function VideoGrid({
   emptyAction,
   showStatus = false,
 }: VideoGridProps) {
+  const queryClient = useQueryClient();
+  const [deleteTarget, setDeleteTarget] = useState<Video | null>(null);
+
   const {
     data: videos = [],
     isLoading,
@@ -86,6 +92,17 @@ export default function VideoGrid({
       const res = await fetch(endpoint);
       if (!res.ok) throw new Error("Failed to fetch videos");
       return res.json();
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (videoId: string) => deleteVideo(videoId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [queryKey] });
+      setDeleteTarget(null);
+    },
+    onError: () => {
+      // Keep modal open so the user sees the error
     },
   });
 
@@ -129,62 +146,119 @@ export default function VideoGrid({
   }
 
   return (
-    <Grid columns={3} gap={5}>
-      {videos.map((video) => (
-        <Card key={video.id}>
-          <CardBody>
-            <Stack gap={3}>
-              {/* Thumbnail placeholder */}
-              <div className="flex h-36 w-full items-center justify-center bg-[var(--mono-100)]">
-                {video.thumbnailKey ? (
-                  <Text size="sm" tone="muted">
-                    Thumbnail
-                  </Text>
-                ) : (
-                  <Text size="sm" tone="muted">
-                    No thumbnail
-                  </Text>
-                )}
-                {video.duration && (
-                  <span className="absolute bottom-2 right-2 bg-[var(--mono-900)] px-1.5 py-0.5 text-xs text-[var(--mono-0)]">
-                    {formatDuration(video.duration)}
-                  </span>
-                )}
-              </div>
+    <>
+      <Grid columns={3} gap={5}>
+        {videos.map((video) => (
+          <Card key={video.id}>
+            <CardBody>
+              <Stack gap={3}>
+                {/* Thumbnail placeholder */}
+                <div className="flex h-36 w-full items-center justify-center bg-[var(--mono-100)]">
+                  {video.thumbnailKey ? (
+                    <Text size="sm" tone="muted">
+                      Thumbnail
+                    </Text>
+                  ) : (
+                    <Text size="sm" tone="muted">
+                      No thumbnail
+                    </Text>
+                  )}
+                  {video.duration && (
+                    <span className="absolute bottom-2 right-2 bg-[var(--mono-900)] px-1.5 py-0.5 text-xs text-[var(--mono-0)]">
+                      {formatDuration(video.duration)}
+                    </span>
+                  )}
+                </div>
 
-              {/* Video info */}
-              <Stack gap={1}>
-                <Text size="sm" weight="semibold">
-                  {video.title}
-                </Text>
-                {video.user?.name && (
-                  <Text size="xs" tone="muted">
-                    {video.user.name}
+                {/* Video info */}
+                <Stack gap={1}>
+                  <Text size="sm" weight="semibold">
+                    {video.title}
                   </Text>
-                )}
-                {showStatus && (
-                  <Cluster gap={2}>
-                    <Badge tone={statusTone[video.status] || "subtle"}>
-                      {statusLabel[video.status] || video.status}
-                    </Badge>
+                  {video.user?.name && (
                     <Text size="xs" tone="muted">
-                      {video.visibility}
+                      {video.user.name}
+                    </Text>
+                  )}
+                  {showStatus && (
+                    <Cluster gap={2}>
+                      <Badge tone={statusTone[video.status] || "subtle"}>
+                        {statusLabel[video.status] || video.status}
+                      </Badge>
+                      <Text size="xs" tone="muted">
+                        {video.visibility}
+                      </Text>
+                    </Cluster>
+                  )}
+                  <Cluster gap={2}>
+                    <Text size="xs" tone="muted">
+                      {video.viewCount} views
+                    </Text>
+                    <Text size="xs" tone="muted">
+                      {formatDate(video.createdAt)}
                     </Text>
                   </Cluster>
+                </Stack>
+
+                {/* Delete action — only shown on My Videos */}
+                {showStatus && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDeleteTarget(video)}
+                  >
+                    Delete
+                  </Button>
                 )}
-                <Cluster gap={2}>
-                  <Text size="xs" tone="muted">
-                    {video.viewCount} views
-                  </Text>
-                  <Text size="xs" tone="muted">
-                    {formatDate(video.createdAt)}
-                  </Text>
-                </Cluster>
               </Stack>
-            </Stack>
-          </CardBody>
-        </Card>
-      ))}
-    </Grid>
+            </CardBody>
+          </Card>
+        ))}
+      </Grid>
+
+      {/* Delete confirmation modal */}
+      <Modal
+        open={!!deleteTarget}
+        onClose={() => {
+          if (!deleteMutation.isPending) {
+            setDeleteTarget(null);
+            deleteMutation.reset();
+          }
+        }}
+        title="Delete video"
+        description="This action cannot be undone."
+        primaryAction={{
+          label: deleteMutation.isPending ? "Deleting..." : "Delete",
+          onClick: () => {
+            if (deleteTarget && !deleteMutation.isPending) {
+              deleteMutation.mutate(deleteTarget.id);
+            }
+          },
+        }}
+        secondaryAction={{
+          label: "Cancel",
+          onClick: () => {
+            if (!deleteMutation.isPending) {
+              setDeleteTarget(null);
+              deleteMutation.reset();
+            }
+          },
+        }}
+      >
+        <Stack gap={2}>
+          <Text>
+            Are you sure you want to delete{" "}
+            <strong>{deleteTarget?.title}</strong>? All associated files
+            (original upload, processed streams, and thumbnail) will be
+            permanently removed.
+          </Text>
+          {deleteMutation.isError && (
+            <Text tone="muted">
+              Failed to delete video. Please try again.
+            </Text>
+          )}
+        </Stack>
+      </Modal>
+    </>
   );
 }
