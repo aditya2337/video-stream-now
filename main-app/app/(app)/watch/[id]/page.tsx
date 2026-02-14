@@ -291,7 +291,12 @@ export default async function WatchPage({
 
           {/* Comments */}
           <Divider />
-          <CommentSection videoId={video.id} currentUserId={userId} />
+          <CommentSection
+              videoId={video.id}
+              currentUserId={userId}
+              currentUserName={session.user.name ?? null}
+              currentUserImage={session.user.image ?? null}
+            />
         </Stack>
       </SidebarLayout>
     </Container>

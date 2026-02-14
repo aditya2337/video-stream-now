@@ -1,11 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useCallback, useOptimistic, useState, useTransition } from "react";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Stack,
   Text,
@@ -43,7 +39,46 @@ type CommentsPage = {
 type CommentSectionProps = {
   videoId: string;
   currentUserId: string;
+  currentUserName: string | null;
+  currentUserImage: string | null;
 };
+
+type OptimisticState = {
+  pendingComments: Comment[];
+  deletingIds: Set<string>;
+};
+
+type OptimisticAction =
+  | { type: "add"; comment: Comment }
+  | { type: "delete"; commentId: string }
+  | { type: "clear-pending"; tempId: string };
+
+function optimisticReducer(
+  state: OptimisticState,
+  action: OptimisticAction
+): OptimisticState {
+  switch (action.type) {
+    case "add":
+      return {
+        ...state,
+        pendingComments: [action.comment, ...state.pendingComments],
+      };
+    case "delete":
+      return {
+        ...state,
+        deletingIds: new Set([...state.deletingIds, action.commentId]),
+      };
+    case "clear-pending":
+      return {
+        ...state,
+        pendingComments: state.pendingComments.filter(
+          (c) => c.id !== action.tempId
+        ),
+      };
+    default:
+      return state;
+  }
+}
 
 function formatRelativeDate(dateStr: string) {
   const date = new Date(dateStr);
@@ -73,6 +108,8 @@ function CommentForm({
   onCancel,
   placeholder = "Add a comment...",
   autoFocus = false,
+  currentUser,
+  dispatchOptimistic,
 }: {
   videoId: string;
   parentId?: string | null;
@@ -80,23 +117,52 @@ function CommentForm({
   onCancel?: () => void;
   placeholder?: string;
   autoFocus?: boolean;
+  currentUser: CommentUser;
+  dispatchOptimistic: (action: OptimisticAction) => void;
 }) {
   const [content, setContent] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
   const queryClient = useQueryClient();
-
-  const mutation = useMutation({
-    mutationFn: () => createComment({ videoId, content, parentId }),
-    onSuccess: () => {
-      setContent("");
-      queryClient.invalidateQueries({ queryKey: ["comments", videoId] });
-      onSuccess?.();
-    },
-  });
 
   const handleSubmit = (e: React.SubmitEvent) => {
     e.preventDefault();
-    if (!content.trim() || mutation.isPending) return;
-    mutation.mutate();
+    const text = content.trim();
+    if (!text || isPending) return;
+
+    setErrorMsg(null);
+    const tempId = `optimistic-${Date.now()}-${Math.random()}`;
+
+    // Clear the input immediately for snappy UX
+    setContent("");
+
+    startTransition(async () => {
+      // Show the comment optimistically
+      dispatchOptimistic({
+        type: "add",
+        comment: {
+          id: tempId,
+          content: text,
+          createdAt: new Date().toISOString(),
+          parentId: parentId ?? null,
+          user: currentUser,
+          replies: [],
+        },
+      });
+
+      try {
+        await createComment({ videoId, content: text, parentId });
+        // Invalidate to fetch the real comment from the server
+        await queryClient.invalidateQueries({
+          queryKey: ["comments", videoId],
+        });
+        onSuccess?.();
+      } catch {
+        // Restore the input text so the user doesn't lose their work
+        setContent(text);
+        setErrorMsg("Failed to post comment. Please try again.");
+      }
+    });
   };
 
   return (
@@ -120,14 +186,14 @@ function CommentForm({
           <Button
             size="sm"
             type="submit"
-            disabled={!content.trim() || mutation.isPending}
+            disabled={!content.trim() || isPending}
           >
-            {mutation.isPending ? "Posting..." : parentId ? "Reply" : "Comment"}
+            {isPending ? "Posting..." : parentId ? "Reply" : "Comment"}
           </Button>
         </Cluster>
-        {mutation.isError && (
+        {errorMsg && (
           <Text size="xs" tone="danger">
-            Failed to post comment. Please try again.
+            {errorMsg}
           </Text>
         )}
       </Stack>
@@ -141,33 +207,51 @@ function CommentItem({
   comment,
   videoId,
   currentUserId,
+  currentUser,
+  dispatchOptimistic,
+  isDeleting,
   depth = 0,
 }: {
   comment: Comment;
   videoId: string;
   currentUserId: string;
+  currentUser: CommentUser;
+  dispatchOptimistic: (action: OptimisticAction) => void;
+  isDeleting: boolean;
   depth?: number;
 }) {
   const [showReplyForm, setShowReplyForm] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeletePending, startDeleteTransition] = useTransition();
   const queryClient = useQueryClient();
 
-  const deleteMutation = useMutation({
-    mutationFn: () => deleteComment(comment.id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["comments", videoId] });
-    },
-  });
-
   const isOwner = comment.user.id === currentUserId;
-  // Cap nesting depth for readability (replies beyond depth 2 are flat)
   const maxDepth = 2;
   const indentStyle =
     depth > 0
       ? { marginLeft: `${Math.min(depth, maxDepth) * 24}px` }
       : undefined;
+  const isPending = comment.id.startsWith("optimistic-");
+
+  function handleDelete() {
+    setDeleteError(null);
+    startDeleteTransition(async () => {
+      dispatchOptimistic({ type: "delete", commentId: comment.id });
+      try {
+        await deleteComment(comment.id);
+        await queryClient.invalidateQueries({
+          queryKey: ["comments", videoId],
+        });
+      } catch {
+        setDeleteError("Failed to delete. Please try again.");
+      }
+    });
+  }
+
+  if (isDeleting) return null;
 
   return (
-    <div style={indentStyle}>
+    <div style={{ ...indentStyle, opacity: isPending ? 0.6 : 1 }}>
       <Stack gap={2}>
         <Cluster gap={2}>
           <a href={`/channel/${comment.user.id}`}>
@@ -185,29 +269,36 @@ function CommentItem({
                 </Text>
               </a>
               <Text size="xs" tone="muted">
-                {formatRelativeDate(comment.createdAt)}
+                {isPending ? "just now" : formatRelativeDate(comment.createdAt)}
               </Text>
             </Cluster>
             <Text size="sm">{comment.content}</Text>
             <Cluster gap={2}>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowReplyForm(!showReplyForm)}
-              >
-                Reply
-              </Button>
-              {isOwner && (
+              {!isPending && (
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => deleteMutation.mutate()}
-                  disabled={deleteMutation.isPending}
+                  onClick={() => setShowReplyForm(!showReplyForm)}
                 >
-                  {deleteMutation.isPending ? "Deleting..." : "Delete"}
+                  Reply
+                </Button>
+              )}
+              {isOwner && !isPending && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleDelete}
+                  disabled={isDeletePending}
+                >
+                  {isDeletePending ? "Deleting..." : "Delete"}
                 </Button>
               )}
             </Cluster>
+            {deleteError && (
+              <Text size="xs" tone="danger">
+                {deleteError}
+              </Text>
+            )}
           </Stack>
         </Cluster>
 
@@ -218,6 +309,8 @@ function CommentItem({
               parentId={comment.id}
               placeholder="Write a reply..."
               autoFocus
+              currentUser={currentUser}
+              dispatchOptimistic={dispatchOptimistic}
               onSuccess={() => setShowReplyForm(false)}
               onCancel={() => setShowReplyForm(false)}
             />
@@ -233,6 +326,9 @@ function CommentItem({
                 comment={reply}
                 videoId={videoId}
                 currentUserId={currentUserId}
+                currentUser={currentUser}
+                dispatchOptimistic={dispatchOptimistic}
+                isDeleting={false}
                 depth={depth + 1}
               />
             ))}
@@ -248,7 +344,15 @@ function CommentItem({
 export default function CommentSection({
   videoId,
   currentUserId,
+  currentUserName,
+  currentUserImage,
 }: CommentSectionProps) {
+  const currentUser: CommentUser = {
+    id: currentUserId,
+    name: currentUserName,
+    image: currentUserImage,
+  };
+
   const {
     data,
     isLoading,
@@ -276,8 +380,50 @@ export default function CommentSection({
     },
   });
 
-  const allComments = data?.pages.flatMap((page) => page.comments) ?? [];
+  const serverComments = data?.pages.flatMap((page) => page.comments) ?? [];
   const totalComments = data?.pages[0]?.total ?? 0;
+
+  // Optimistic layer on top of server data
+  const [optimistic, dispatchOptimistic] = useOptimistic<
+    OptimisticState,
+    OptimisticAction
+  >(
+    { pendingComments: [], deletingIds: new Set<string>() },
+    optimisticReducer
+  );
+
+  // Merge: pending top-level comments at top, filter out deleting ones
+  const topLevelPending = optimistic.pendingComments.filter(
+    (c) => !c.parentId
+  );
+  const visibleComments = [
+    ...topLevelPending,
+    ...serverComments.filter((c) => !optimistic.deletingIds.has(c.id)),
+  ];
+
+  // For reply optimistic comments, inject them into their parent's replies
+  const pendingRepliesByParent = new Map<string, Comment[]>();
+  for (const c of optimistic.pendingComments) {
+    if (c.parentId) {
+      const existing = pendingRepliesByParent.get(c.parentId) ?? [];
+      existing.push(c);
+      pendingRepliesByParent.set(c.parentId, existing);
+    }
+  }
+
+  // Augment comments with optimistic replies
+  function augmentWithOptimisticReplies(comment: Comment): Comment {
+    const optimisticReplies = pendingRepliesByParent.get(comment.id) ?? [];
+    const filteredReplies = comment.replies
+      .filter((r) => !optimistic.deletingIds.has(r.id))
+      .map(augmentWithOptimisticReplies);
+    return {
+      ...comment,
+      replies: [...optimisticReplies, ...filteredReplies],
+    };
+  }
+
+  const displayComments = visibleComments.map(augmentWithOptimisticReplies);
 
   const handleLoadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) {
@@ -292,7 +438,11 @@ export default function CommentSection({
       </Text>
 
       {/* New comment form */}
-      <CommentForm videoId={videoId} />
+      <CommentForm
+        videoId={videoId}
+        currentUser={currentUser}
+        dispatchOptimistic={dispatchOptimistic}
+      />
 
       <Divider />
 
@@ -315,18 +465,21 @@ export default function CommentSection({
         <Text tone="muted">Failed to load comments. Please try again.</Text>
       )}
 
-      {data && allComments.length === 0 && (
+      {data && displayComments.length === 0 && (
         <Text tone="muted">No comments yet. Be the first to comment!</Text>
       )}
 
-      {allComments.length > 0 && (
+      {displayComments.length > 0 && (
         <Stack gap={4}>
-          {allComments.map((comment) => (
+          {displayComments.map((comment) => (
             <CommentItem
               key={comment.id}
               comment={comment}
               videoId={videoId}
               currentUserId={currentUserId}
+              currentUser={currentUser}
+              dispatchOptimistic={dispatchOptimistic}
+              isDeleting={optimistic.deletingIds.has(comment.id)}
             />
           ))}
 
