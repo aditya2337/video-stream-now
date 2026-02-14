@@ -10,6 +10,7 @@ import {
   Text,
 } from "@video/monochrome";
 import { type ReactNode } from "react";
+import Link from "next/link";
 import SearchBar from "./components/SearchBar";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -26,28 +27,30 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <Header>
         <Container paddingY={3}>
           <Cluster justify="between" gap={4}>
-            <Text size="lg" weight="semibold" as="a" href="/">
-              VideoStream
-            </Text>
+            <Link href="/">
+              <Text size="lg" weight="semibold">
+                VideoStream
+              </Text>
+            </Link>
             <SearchBar />
             <Cluster gap={3}>
-              <a href="/videos">
+              <Link href="/videos">
                 <Button variant="ghost" size="sm">
                   My Videos
                 </Button>
-              </a>
-              <a href="/upload">
+              </Link>
+              <Link href="/upload">
                 <Button variant="outline" size="sm">
                   Upload
                 </Button>
-              </a>
-              <a href="/profile">
+              </Link>
+              <Link href="/profile">
                 <Avatar
                   name={user.name || user.email || ""}
                   src={user.image || undefined}
                   size="sm"
                 />
-              </a>
+              </Link>
               <form
                 action={async () => {
                   "use server";
