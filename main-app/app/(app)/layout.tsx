@@ -10,6 +10,7 @@ import {
   Text,
 } from "@video/monochrome";
 import { type ReactNode } from "react";
+import SearchBar from "./components/SearchBar";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await auth();
@@ -24,10 +25,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <AppShell>
       <Header>
         <Container paddingY={3}>
-          <Cluster justify="between">
+          <Cluster justify="between" gap={4}>
             <Text size="lg" weight="semibold" as="a" href="/">
               VideoStream
             </Text>
+            <SearchBar />
             <Cluster gap={3}>
               <a href="/videos">
                 <Button variant="ghost" size="sm">

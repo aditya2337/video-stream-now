@@ -13,6 +13,7 @@ import (
 
 	"github.com/hibiken/asynq"
 	"github.com/video-streaming/video-processor/internal/db"
+	"github.com/video-streaming/video-processor/internal/search"
 	"github.com/video-streaming/video-processor/internal/storage"
 )
 
@@ -71,11 +72,12 @@ var qualities = []Quality{
 type TranscodeHandler struct {
 	db      *db.DB
 	storage *storage.Client
+	search  *search.Client
 }
 
 // NewTranscodeHandler creates a new handler with the required dependencies.
-func NewTranscodeHandler(db *db.DB, s3 *storage.Client) *TranscodeHandler {
-	return &TranscodeHandler{db: db, storage: s3}
+func NewTranscodeHandler(db *db.DB, s3 *storage.Client, search *search.Client) *TranscodeHandler {
+	return &TranscodeHandler{db: db, storage: s3, search: search}
 }
 
 // HandleTranscode is the asynq handler for video:transcode tasks.
@@ -162,6 +164,32 @@ func (h *TranscodeHandler) HandleTranscode(ctx context.Context, t *asynq.Task) e
 	log.Printf("[%s] Updating database status to ready...", payload.VideoID)
 	if err := h.db.UpdateVideoReady(ctx, payload.VideoID, hlsKey, thumbnailKey, duration); err != nil {
 		return fmt.Errorf("update db: %w", err)
+	}
+
+	// Step 9: Index video in Meilisearch for search discovery
+	if h.search != nil {
+		log.Printf("[%s] Indexing in Meilisearch...", payload.VideoID)
+		videoData, err := h.db.GetVideoForSearch(ctx, payload.VideoID)
+		if err != nil {
+			log.Printf("[%s] WARNING: failed to fetch video for search indexing: %v", payload.VideoID, err)
+		} else {
+			doc := search.VideoDocument{
+				ID:           payload.VideoID,
+				Title:        videoData.Title,
+				Description:  videoData.Description,
+				UserID:       videoData.UserID,
+				UserName:     videoData.UserName,
+				Duration:     duration,
+				ViewCount:    videoData.ViewCount,
+				LikeCount:    videoData.LikeCount,
+				ThumbnailKey: thumbnailKey,
+				Categories:   videoData.Categories,
+				CreatedAt:    videoData.CreatedAt,
+			}
+			if err := h.search.IndexVideo(doc); err != nil {
+				log.Printf("[%s] WARNING: failed to index in Meilisearch: %v", payload.VideoID, err)
+			}
+		}
 	}
 
 	log.Printf("[%s] Transcoding complete!", payload.VideoID)

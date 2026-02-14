@@ -71,3 +71,61 @@ func (d *DB) UpdateVideoReady(ctx context.Context, videoID string, hlsKey, thumb
 func (d *DB) UpdateVideoFailed(ctx context.Context, videoID string) error {
 	return d.UpdateVideoStatus(ctx, videoID, "failed")
 }
+
+// VideoSearchData holds the metadata needed for Meilisearch indexing.
+type VideoSearchData struct {
+	Title        string
+	Description  string
+	UserID       string
+	UserName     string
+	ThumbnailKey string
+	ViewCount    int
+	LikeCount    int
+	Categories   []string
+	CreatedAt    int64 // Unix timestamp
+}
+
+// GetVideoForSearch fetches the video and user data needed for Meilisearch indexing.
+func (d *DB) GetVideoForSearch(ctx context.Context, videoID string) (*VideoSearchData, error) {
+	var data VideoSearchData
+	err := d.pool.QueryRow(ctx,
+		`SELECT v.title, COALESCE(v.description, ''), v.user_id,
+		        COALESCE(u.name, ''), COALESCE(v.thumbnail_key, ''),
+		        v.view_count, v.like_count,
+		        EXTRACT(EPOCH FROM v.created_at)::bigint
+		 FROM videos v
+		 JOIN users u ON u.id = v.user_id
+		 WHERE v.id = $1`,
+		videoID,
+	).Scan(
+		&data.Title, &data.Description, &data.UserID,
+		&data.UserName, &data.ThumbnailKey,
+		&data.ViewCount, &data.LikeCount,
+		&data.CreatedAt,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("get video for search: %w", err)
+	}
+
+	// Fetch category names
+	rows, err := d.pool.Query(ctx,
+		`SELECT c.slug FROM categories c
+		 JOIN video_categories vc ON vc.category_id = c.id
+		 WHERE vc.video_id = $1`,
+		videoID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("get video categories: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var slug string
+		if err := rows.Scan(&slug); err != nil {
+			return nil, fmt.Errorf("scan category: %w", err)
+		}
+		data.Categories = append(data.Categories, slug)
+	}
+
+	return &data, nil
+}
