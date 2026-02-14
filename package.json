@@ -19,7 +19,7 @@
   ],
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.18",
-    "nx": "22.5.0",
+    "nx": "22.5.1",
     "tailwindcss": "^4.1.18"
   }
 }
