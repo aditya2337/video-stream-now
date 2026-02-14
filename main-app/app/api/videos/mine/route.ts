@@ -1,9 +1,24 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { videos } from "@/lib/db/schema";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, lt, or } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicUrl } from "@/lib/storage";
+
+function parseCursor(cursor: string | null): { createdAt: Date; id: string } | null {
+  if (!cursor) return null;
+  const separatorIndex = cursor.indexOf("_");
+  if (separatorIndex === -1) return null;
+  const dateStr = cursor.slice(0, separatorIndex);
+  const id = cursor.slice(separatorIndex + 1);
+  const createdAt = new Date(dateStr);
+  if (isNaN(createdAt.getTime())) return null;
+  return { createdAt, id };
+}
+
+function encodeCursor(createdAt: Date, id: string): string {
+  return `${createdAt.toISOString()}_${id}`;
+}
 
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -13,7 +28,19 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = new URL(req.url);
   const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 50);
-  const offset = parseInt(searchParams.get("offset") || "0");
+  const cursor = searchParams.get("cursor") || null;
+
+  const conditions = [eq(videos.userId, session.user.id)];
+
+  const parsed = parseCursor(cursor);
+  if (parsed) {
+    conditions.push(
+      or(
+        lt(videos.createdAt, parsed.createdAt),
+        and(eq(videos.createdAt, parsed.createdAt), lt(videos.id, parsed.id))
+      )!
+    );
+  }
 
   const results = await db
     .select({
@@ -30,15 +57,27 @@ export async function GET(req: NextRequest) {
       createdAt: videos.createdAt,
     })
     .from(videos)
-    .where(eq(videos.userId, session.user.id))
+    .where(and(...conditions))
     .orderBy(desc(videos.createdAt))
-    .limit(limit)
-    .offset(offset);
+    .limit(limit + 1);
 
-  const withUrls = results.map((v) => ({
+  const hasMore = results.length > limit;
+  const page = hasMore ? results.slice(0, limit) : results;
+
+  const data = page.map((v) => ({
     ...v,
     thumbnailUrl: v.thumbnailKey ? getPublicUrl(v.thumbnailKey) : null,
   }));
 
-  return NextResponse.json(withUrls);
+  const lastItem = page[page.length - 1];
+  const nextCursor =
+    hasMore && lastItem
+      ? encodeCursor(lastItem.createdAt, lastItem.id)
+      : null;
+
+  return NextResponse.json({
+    data,
+    nextCursor,
+    hasMore,
+  });
 }

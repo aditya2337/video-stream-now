@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   Stack,
   Grid,
@@ -14,6 +14,7 @@ import {
 } from "@video/monochrome";
 import { Card, CardBody } from "@video/monochrome";
 import { Tabs } from "@video/monochrome";
+import { useIntersectionObserver } from "@/lib/hooks/use-intersection-observer";
 
 type Category = {
   id: string;
@@ -39,6 +40,13 @@ type Video = {
     name: string | null;
     image: string | null;
   };
+};
+
+type FeedPage = {
+  data: Video[];
+  nextCursor: string | null;
+  nextOffset: number | null;
+  hasMore: boolean;
 };
 
 function formatDuration(seconds: number | null) {
@@ -82,20 +90,54 @@ export default function HomeFeed() {
     ...categories.map((c) => ({ value: c.slug, label: c.name })),
   ];
 
-  // Fetch videos with current filters
-  const endpoint = buildEndpoint(activeCategory, sort);
+  // Fetch videos with infinite scroll
   const {
-    data: videos = [],
+    data,
     isLoading,
     error,
-  } = useQuery<Video[]>({
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery<FeedPage>({
     queryKey: ["feed", activeCategory, sort],
-    queryFn: async () => {
-      const res = await fetch(endpoint);
+    queryFn: async ({ pageParam }) => {
+      const params = new URLSearchParams();
+      if (activeCategory !== "all") params.set("category", activeCategory);
+      if (sort !== "recent") params.set("sort", sort);
+
+      // Use cursor for "recent" sort, offset for others
+      if (sort === "recent" && pageParam) {
+        params.set("cursor", pageParam as string);
+      } else if (sort !== "recent" && pageParam) {
+        params.set("offset", String(pageParam));
+      }
+
+      const qs = params.toString();
+      const url = qs ? `/api/videos?${qs}` : "/api/videos";
+      const res = await fetch(url);
       if (!res.ok) throw new Error("Failed to fetch videos");
       return res.json();
     },
+    initialPageParam: null as string | number | null,
+    getNextPageParam: (lastPage) => {
+      if (!lastPage.hasMore) return undefined;
+      // For "recent" sort, use cursor; for others, use offset
+      return lastPage.nextCursor ?? lastPage.nextOffset ?? undefined;
+    },
   });
+
+  const allVideos = data?.pages.flatMap((page) => page.data) ?? [];
+
+  const handleLoadMore = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const sentinelRef = useIntersectionObserver(
+    handleLoadMore,
+    !!hasNextPage && !isFetchingNextPage
+  );
 
   return (
     <Stack gap={5}>
@@ -126,7 +168,7 @@ export default function HomeFeed() {
 
       {/* Video grid */}
       {isLoading ? (
-        <Grid columns={3} gap={5}>
+        <Grid columns={{ base: 1, sm: 2, lg: 3 }} gap={5}>
           {Array.from({ length: 6 }).map((_, i) => (
             <Card key={i}>
               <CardBody>
@@ -143,70 +185,80 @@ export default function HomeFeed() {
         <Text tone="muted">
           Failed to load videos. Please try again later.
         </Text>
-      ) : videos.length === 0 ? (
+      ) : allVideos.length === 0 ? (
         <Text tone="muted">
           {activeCategory !== "all"
             ? "No videos in this category yet."
             : "Nothing here yet. Be the first to upload a video!"}
         </Text>
       ) : (
-        <Grid columns={3} gap={5}>
-          {videos.map((video) => (
-            <LinkOverlay key={video.id} href={`/watch/${video.id}`}>
-              <Card>
-                <CardBody>
-                  <Stack gap={3}>
-                    <Thumbnail
-                      src={video.thumbnailUrl}
-                      alt={video.title}
-                      fallback={
-                        <Text size="sm" tone="muted">
-                          No thumbnail
+        <>
+          <Grid columns={{ base: 1, sm: 2, lg: 3 }} gap={5}>
+            {allVideos.map((video) => (
+              <LinkOverlay key={video.id} href={`/watch/${video.id}`}>
+                <Card>
+                  <CardBody>
+                    <Stack gap={3}>
+                      <Thumbnail
+                        src={video.thumbnailUrl}
+                        alt={video.title}
+                        fallback={
+                          <Text size="sm" tone="muted">
+                            No thumbnail
+                          </Text>
+                        }
+                        badge={
+                          video.duration
+                            ? formatDuration(video.duration)
+                            : undefined
+                        }
+                      />
+                      <Stack gap={1}>
+                        <Text size="sm" weight="semibold">
+                          {video.title}
                         </Text>
-                      }
-                      badge={
-                        video.duration
-                          ? formatDuration(video.duration)
-                          : undefined
-                      }
-                    />
-                    <Stack gap={1}>
-                      <Text size="sm" weight="semibold">
-                        {video.title}
-                      </Text>
-                      {video.user?.name && (
-                        <Text size="xs" tone="muted">
-                          {video.user.name}
-                        </Text>
-                      )}
-                      <Cluster gap={2}>
-                        <Text size="xs" tone="muted">
-                          {video.viewCount} views
-                        </Text>
-                        <Text size="xs" tone="muted">
-                          {formatDate(video.createdAt)}
-                        </Text>
-                      </Cluster>
+                        {video.user?.name && (
+                          <Text size="xs" tone="muted">
+                            {video.user.name}
+                          </Text>
+                        )}
+                        <Cluster gap={2}>
+                          <Text size="xs" tone="muted">
+                            {video.viewCount} views
+                          </Text>
+                          <Text size="xs" tone="muted">
+                            {formatDate(video.createdAt)}
+                          </Text>
+                        </Cluster>
+                      </Stack>
                     </Stack>
-                  </Stack>
-                </CardBody>
-              </Card>
-            </LinkOverlay>
-          ))}
-        </Grid>
+                  </CardBody>
+                </Card>
+              </LinkOverlay>
+            ))}
+          </Grid>
+
+          {/* Infinite scroll sentinel */}
+          <div ref={sentinelRef} />
+
+          {/* Loading indicator for next page */}
+          {isFetchingNextPage && (
+            <Grid columns={{ base: 1, sm: 2, lg: 3 }} gap={5}>
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Card key={i}>
+                  <CardBody>
+                    <Stack gap={3}>
+                      <Skeleton height={36} />
+                      <Skeleton height={4} width="3/4" />
+                      <Skeleton height={3} width="1/2" />
+                    </Stack>
+                  </CardBody>
+                </Card>
+              ))}
+            </Grid>
+          )}
+        </>
       )}
     </Stack>
   );
-}
-
-function buildEndpoint(category: string, sort: string): string {
-  const params = new URLSearchParams();
-  if (category !== "all") {
-    params.set("category", category);
-  }
-  if (sort !== "recent") {
-    params.set("sort", sort);
-  }
-  const qs = params.toString();
-  return qs ? `/api/videos?${qs}` : "/api/videos";
 }

@@ -87,15 +87,9 @@ export default async function ChannelPage({
               <Heading level={2}>
                 {channelUser.name || "Unknown"}
               </Heading>
-              <Cluster gap={3}>
-                <Text size="sm" tone="muted">
-                  {subscriberCount}{" "}
-                  {subscriberCount === 1 ? "subscriber" : "subscribers"}
-                </Text>
-                <Text size="sm" tone="muted">
-                  Joined {joinDate}
-                </Text>
-              </Cluster>
+              <Text size="sm" tone="muted">
+                Joined {joinDate}
+              </Text>
             </Stack>
           </Cluster>
 
@@ -103,6 +97,7 @@ export default async function ChannelPage({
             channelId={channelId}
             initialSubscribed={isSubscribed}
             isOwner={isOwner}
+            initialCount={subscriberCount}
           />
         </Cluster>
 

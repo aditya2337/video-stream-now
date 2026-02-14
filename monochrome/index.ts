@@ -25,6 +25,7 @@ export { default as Pagination } from "./src/Pagination";
 export { default as Progress } from "./src/Progress";
 export { default as Radio } from "./src/Radio";
 export { default as Select } from "./src/Select";
+export { default as SidebarLayout } from "./src/SidebarLayout";
 export { default as Skeleton } from "./src/Skeleton";
 export { default as Stack } from "./src/Stack";
 export { default as Switch } from "./src/Switch";

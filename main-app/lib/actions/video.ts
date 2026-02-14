@@ -167,6 +167,58 @@ export async function deleteVideo(videoId: string) {
   return { success: true };
 }
 
+export async function retryProcessing(videoId: string) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    throw new Error("Unauthorized");
+  }
+
+  if (!videoId) {
+    throw new Error("Video ID is required");
+  }
+
+  const video = await db
+    .select()
+    .from(videos)
+    .where(eq(videos.id, videoId))
+    .then((rows) => rows[0]);
+
+  if (!video) {
+    throw new Error("Video not found");
+  }
+
+  if (video.userId !== session.user.id) {
+    throw new Error("Unauthorized");
+  }
+
+  if (video.status !== "failed") {
+    throw new Error("Video is not in failed state");
+  }
+
+  if (!video.rawKey) {
+    throw new Error(
+      "Original upload not found. The video cannot be reprocessed."
+    );
+  }
+
+  const [updated] = await db
+    .update(videos)
+    .set({
+      status: "processing",
+      updatedAt: new Date(),
+    })
+    .where(eq(videos.id, videoId))
+    .returning();
+
+  // Re-enqueue the transcode job
+  await enqueueTranscodeJob({
+    videoId,
+    rawKey: video.rawKey,
+  });
+
+  return updated;
+}
+
 export async function updateVideo(
   videoId: string,
   data: {

@@ -1,9 +1,24 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { users, videos, subscriptions } from "@/lib/db/schema";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, lt, or, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicUrl } from "@/lib/storage";
+
+function parseCursor(cursor: string | null): { createdAt: Date; id: string } | null {
+  if (!cursor) return null;
+  const separatorIndex = cursor.indexOf("_");
+  if (separatorIndex === -1) return null;
+  const dateStr = cursor.slice(0, separatorIndex);
+  const id = cursor.slice(separatorIndex + 1);
+  const createdAt = new Date(dateStr);
+  if (isNaN(createdAt.getTime())) return null;
+  return { createdAt, id };
+}
+
+function encodeCursor(createdAt: Date, id: string): string {
+  return `${createdAt.toISOString()}_${id}`;
+}
 
 export async function GET(
   req: NextRequest,
@@ -54,10 +69,26 @@ export async function GET(
 
   const isSubscribed = !!sub;
 
-  // Fetch channel's public ready videos
+  // Fetch channel's public ready videos with cursor-based pagination
   const { searchParams } = new URL(req.url);
   const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 50);
-  const offset = parseInt(searchParams.get("offset") || "0");
+  const cursor = searchParams.get("cursor") || null;
+
+  const conditions = [
+    eq(videos.userId, channelId),
+    eq(videos.status, "ready"),
+    eq(videos.visibility, "public"),
+  ];
+
+  const parsed = parseCursor(cursor);
+  if (parsed) {
+    conditions.push(
+      or(
+        lt(videos.createdAt, parsed.createdAt),
+        and(eq(videos.createdAt, parsed.createdAt), lt(videos.id, parsed.id))
+      )!
+    );
+  }
 
   const channelVideos = await db
     .select({
@@ -74,18 +105,14 @@ export async function GET(
       createdAt: videos.createdAt,
     })
     .from(videos)
-    .where(
-      and(
-        eq(videos.userId, channelId),
-        eq(videos.status, "ready"),
-        eq(videos.visibility, "public")
-      )
-    )
+    .where(and(...conditions))
     .orderBy(desc(videos.createdAt))
-    .limit(limit)
-    .offset(offset);
+    .limit(limit + 1);
 
-  const videosWithUrls = channelVideos.map((v) => ({
+  const hasMore = channelVideos.length > limit;
+  const page = hasMore ? channelVideos.slice(0, limit) : channelVideos;
+
+  const videosWithUrls = page.map((v) => ({
     ...v,
     thumbnailUrl: v.thumbnailKey ? getPublicUrl(v.thumbnailKey) : null,
     user: {
@@ -94,6 +121,12 @@ export async function GET(
       image: channelUser.image,
     },
   }));
+
+  const lastItem = page[page.length - 1];
+  const nextCursor =
+    hasMore && lastItem
+      ? encodeCursor(lastItem.createdAt, lastItem.id)
+      : null;
 
   return NextResponse.json({
     channel: {
@@ -106,5 +139,7 @@ export async function GET(
     isSubscribed,
     isOwner: currentUserId === channelId,
     videos: videosWithUrls,
+    nextCursor,
+    hasMore,
   });
 }
