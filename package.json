@@ -3,7 +3,12 @@
   "private": true,
   "scripts": {
     "dev": "npx nx run-many -t dev storybook",
+    "dev:all": "docker compose up -d && (npx nx run-many -t dev storybook & cd services/video-processor && go run ./cmd/worker)",
+    "dev:infra": "docker compose up -d",
+    "dev:infra:down": "docker compose down",
+    "dev:worker": "cd services/video-processor && go run ./cmd/worker",
     "build": "npx nx run-many -t build",
+    "build:worker": "cd services/video-processor && go build -o ../../dist/worker ./cmd/worker",
     "start": "npx nx run-many -t start",
     "lint": "npx nx run-many -t lint",
     "typecheck": "npx nx run-many -t typecheck"
