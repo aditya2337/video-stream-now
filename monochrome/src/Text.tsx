@@ -25,15 +25,33 @@ const toneMap = {
   danger: "text-[var(--mono-error)]",
 };
 
+const alignMap = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right",
+};
+
+const whiteSpaceMap = {
+  normal: "whitespace-normal",
+  nowrap: "whitespace-nowrap",
+  pre: "whitespace-pre",
+  "pre-wrap": "whitespace-pre-wrap",
+  "pre-line": "whitespace-pre-line",
+};
+
 type TextSize = keyof typeof sizeMap;
 type TextWeight = keyof typeof weightMap;
 type TextTone = keyof typeof toneMap;
+type TextAlign = keyof typeof alignMap;
+type TextWhiteSpace = keyof typeof whiteSpaceMap;
 
 type TextOwnProps<T extends ElementType = "p"> = {
   children: ReactNode;
   size?: TextSize;
   weight?: TextWeight;
   tone?: TextTone;
+  align?: TextAlign;
+  whiteSpace?: TextWhiteSpace;
   as?: T;
 };
 
@@ -45,13 +63,17 @@ export default function Text<T extends ElementType = "p">({
   size = "base",
   weight = "normal",
   tone = "default",
+  align,
+  whiteSpace,
   as,
   className,
   ...props
 }: TextProps<T>) {
   const Component = as || "p";
+  const alignClass = align ? alignMap[align] : "";
+  const whiteSpaceClass = whiteSpace ? whiteSpaceMap[whiteSpace] : "";
   const classes =
-    `${sizeMap[size]} ${weightMap[weight]} ${toneMap[tone]} ${className || ""}`.trim();
+    `${sizeMap[size]} ${weightMap[weight]} ${toneMap[tone]} ${alignClass} ${whiteSpaceClass} ${className || ""}`.trim();
 
   return (
     <Component className={classes} {...props}>

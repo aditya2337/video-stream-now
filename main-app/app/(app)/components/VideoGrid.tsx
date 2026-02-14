@@ -11,10 +11,11 @@ import {
   Button,
   Cluster,
   Modal,
+  Thumbnail,
+  LinkOverlay,
 } from "@video/monochrome";
 import { Card, CardBody } from "@video/monochrome";
 import { deleteVideo } from "@/lib/actions/video";
-import Link from "next/link";
 
 type Video = {
   id: string;
@@ -23,6 +24,7 @@ type Video = {
   status: string;
   visibility: string;
   thumbnailKey: string | null;
+  thumbnailUrl: string | null;
   duration: number | null;
   viewCount: number;
   likeCount: number;
@@ -113,9 +115,9 @@ export default function VideoGrid({
           <Card key={i}>
             <CardBody>
               <Stack gap={3}>
-                <Skeleton className="h-36 w-full" />
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-3 w-1/2" />
+                <Skeleton height={36} />
+                <Skeleton height={4} width="3/4" />
+                <Skeleton height={3} width="1/2" />
               </Stack>
             </CardBody>
           </Card>
@@ -136,9 +138,9 @@ export default function VideoGrid({
         <Text tone="muted">{emptyTitle}</Text>
         {emptyAction && (
           <div>
-            <Link href={emptyAction.href}>
+            <LinkOverlay href={emptyAction.href}>
               <Button>{emptyAction.label}</Button>
-            </Link>
+            </LinkOverlay>
           </div>
         )}
       </Stack>
@@ -149,26 +151,21 @@ export default function VideoGrid({
     <>
       <Grid columns={3} gap={5}>
         {videos.map((video) => (
-          <Card key={video.id}>
-            <CardBody>
-              <Stack gap={3}>
-                {/* Thumbnail placeholder */}
-                <div className="flex h-36 w-full items-center justify-center bg-[var(--mono-100)]">
-                  {video.thumbnailKey ? (
-                    <Text size="sm" tone="muted">
-                      Thumbnail
-                    </Text>
-                  ) : (
-                    <Text size="sm" tone="muted">
-                      No thumbnail
-                    </Text>
-                  )}
-                  {video.duration && (
-                    <span className="absolute bottom-2 right-2 bg-[var(--mono-900)] px-1.5 py-0.5 text-xs text-[var(--mono-0)]">
-                      {formatDuration(video.duration)}
-                    </span>
-                  )}
-                </div>
+          <LinkOverlay key={video.id} href={`/watch/${video.id}`}>
+            <Card>
+              <CardBody>
+                <Stack gap={3}>
+                  {/* Thumbnail */}
+                  <Thumbnail
+                    src={video.thumbnailUrl}
+                    alt={video.title}
+                    fallback={
+                      <Text size="sm" tone="muted">
+                        No thumbnail
+                      </Text>
+                    }
+                    badge={video.duration ? formatDuration(video.duration) : undefined}
+                  />
 
                 {/* Video info */}
                 <Stack gap={1}>
@@ -205,7 +202,11 @@ export default function VideoGrid({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setDeleteTarget(video)}
+                    onClick={(e: React.MouseEvent) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setDeleteTarget(video);
+                    }}
                   >
                     Delete
                   </Button>
@@ -213,6 +214,7 @@ export default function VideoGrid({
               </Stack>
             </CardBody>
           </Card>
+          </LinkOverlay>
         ))}
       </Grid>
 

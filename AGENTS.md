@@ -12,6 +12,7 @@
 
 - NEVER commit or make changes directly on `main`. Always ask the user for a branch name, create it, and work there.
 - When work is done, offer to create a pull request.
+- After a PR is merged, switch back to `main`, pull the latest changes, and delete the stale local branch.
 
 ## Styling Rules
 

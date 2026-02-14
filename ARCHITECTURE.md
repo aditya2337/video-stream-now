@@ -228,7 +228,7 @@ All in `main-app/lib/actions/`:
 | `comment.ts` | `createComment`, `deleteComment` |
 | `like.ts` | `toggleLike` |
 | `subscription.ts` | `toggleSubscription` |
-| `view.ts` | `recordView` |
+| `view.ts` | `recordView` (built — debounced view count increment) |
 
 ## API Routes (reads)
 
@@ -237,8 +237,8 @@ All in `main-app/app/api/`:
 | Route | Method | Purpose |
 |-------|--------|---------|
 | `/api/profile` | GET | Current user profile + linked accounts |
-| `/api/videos` | GET | Video feed (paginated, filterable by category) |
-| `/api/videos/[id]` | GET | Single video metadata |
+| `/api/videos` | GET | Video feed (paginated, filterable by category) — includes `thumbnailUrl` |
+| `/api/videos/[id]` | GET | Single video metadata — includes `hlsUrl`, `thumbnailUrl` |
 | `/api/videos/[id]/comments` | GET | Comments for a video (paginated) |
 | `/api/channel/[id]` | GET | Channel info + videos |
 | `/api/search` | GET | Proxy to Meilisearch |
@@ -346,12 +346,16 @@ Go worker will have its own `.env` / config with the same S3, Redis, Postgres, a
 - [x] DB status update on completion/failure
 - [x] Job enqueue from Next.js (Redis client in server action)
 
-### Phase 4 — Playback
-- [ ] Install and integrate HLS.js
-- [ ] Watch page (`/watch/[id]`) with adaptive bitrate player
-- [ ] Quality selector UI
-- [ ] View count tracking (server action, debounced)
-- [ ] Video info display (title, description, uploader, view count, date)
+### Phase 4 — Playback ✅
+- [x] Install and integrate HLS.js
+- [x] Watch page (`/watch/[id]`) with adaptive bitrate player
+- [x] Quality selector UI (Dropdown with Auto + per-resolution options)
+- [x] View count tracking (`recordView` server action, called once per session on play)
+- [x] Video info display (title, description, uploader avatar, view count, like/comment counts, date, duration)
+- [x] Processing/uploading/failed states on watch page for non-ready videos
+- [x] `GET /api/videos/[id]` API route with visibility-aware access control
+- [x] Video feed and My Videos API routes now return `thumbnailUrl` (resolved from S3 key)
+- [x] VideoGrid cards link to `/watch/[id]` and display actual thumbnails from S3
 
 ### Phase 5 — Social Features
 - [ ] Like/unlike toggle (server action + optimistic UI via useMutation)

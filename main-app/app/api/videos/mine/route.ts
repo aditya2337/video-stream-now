@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { videos } from "@/lib/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
+import { getPublicUrl } from "@/lib/storage";
 
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -34,5 +35,10 @@ export async function GET(req: NextRequest) {
     .limit(limit)
     .offset(offset);
 
-  return NextResponse.json(results);
+  const withUrls = results.map((v) => ({
+    ...v,
+    thumbnailUrl: v.thumbnailKey ? getPublicUrl(v.thumbnailKey) : null,
+  }));
+
+  return NextResponse.json(withUrls);
 }
