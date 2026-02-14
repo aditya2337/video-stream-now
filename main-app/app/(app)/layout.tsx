@@ -29,6 +29,16 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               VideoStream
             </Text>
             <Cluster gap={3}>
+              <a href="/videos">
+                <Button variant="ghost" size="sm">
+                  My Videos
+                </Button>
+              </a>
+              <a href="/upload">
+                <Button variant="outline" size="sm">
+                  Upload
+                </Button>
+              </a>
               <a href="/profile">
                 <Avatar
                   name={user.name || user.email || ""}

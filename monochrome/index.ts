@@ -13,6 +13,7 @@ export { default as Cluster } from "./src/Cluster";
 export { default as Divider } from "./src/Divider";
 export { default as Drawer } from "./src/Drawer";
 export { default as Dropdown } from "./src/Dropdown";
+export { default as DropZone } from "./src/DropZone";
 export { default as Grid } from "./src/Grid";
 export { default as Header } from "./src/Header";
 export { default as Heading } from "./src/Heading";

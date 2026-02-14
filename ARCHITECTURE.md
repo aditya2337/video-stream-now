@@ -38,8 +38,8 @@ video-streaming/
              │                            │
              ▼                            ▼
 ┌────────────────────────┐   ┌─────────────────────────────────┐
-│   PostgreSQL           │   │   Cloudflare R2                 │
-│                        │   │                                 │
+│   PostgreSQL           │   │   S3-compatible Storage         │
+│                        │   │   (MinIO / R2 / AWS S3)         │
 │  users, accounts       │   │  /raw/{videoId}/original.mp4    │
 │  videos                │   │  /processed/{videoId}/          │
 │  comments              │   │    ├── master.m3u8              │
@@ -57,7 +57,7 @@ video-streaming/
 │    description, tags  │  │  - FFmpeg transcoding             │
 │  - Typo-tolerant      │  │    → 360p, 720p, 1080p HLS       │
 │    full-text search   │  │  - Thumbnail extraction           │
-│                       │  │  - Upload processed files to R2   │
+│                       │  │  - Upload processed files to S3   │
 │                       │  │  - Update video status in DB      │
 └───────────────────────┘  └───────────────────────────────────┘
 ```
@@ -80,7 +80,7 @@ video-streaming/
 | Technology | Purpose | Why |
 |------------|---------|-----|
 | PostgreSQL | Relational data (users, videos, comments, likes, etc.) | Already in use, Drizzle ORM integration |
-| Cloudflare R2 | Object storage for video files, HLS chunks, thumbnails | S3-compatible, zero egress fees (critical for video) |
+| S3-compatible storage | Object storage for video files, HLS chunks, thumbnails | Provider-agnostic — MinIO for local dev, Cloudflare R2 or AWS S3 for production. Uses `@aws-sdk/client-s3` which works with any S3-compatible API |
 | Redis | Job queue backend for video processing | Required by asynq (Go) / BullMQ (Node) |
 
 ### Video Processing
@@ -120,9 +120,9 @@ videos
                     — uploading | processing | ready | failed
   visibility      text NOT NULL DEFAULT 'public'
                     — public | unlisted | private
-  rawKey          text          — R2 object key for original upload
-  hlsKey          text          — R2 object key for master.m3u8
-  thumbnailKey    text          — R2 object key for thumbnail
+  rawKey          text          — S3 object key for original upload
+  hlsKey          text          — S3 object key for master.m3u8
+  thumbnailKey    text          — S3 object key for thumbnail
   duration        integer       — duration in seconds
   viewCount       integer DEFAULT 0
   likeCount       integer DEFAULT 0
@@ -169,24 +169,24 @@ video_categories
 
 2. Client calls `createVideo` server action
    → Inserts video row in DB with status "uploading"
-   → Generates presigned PUT URL for Cloudflare R2
+   → Generates presigned PUT URL for S3-compatible storage
    → Returns { videoId, uploadUrl }
 
-3. Client uploads file directly to R2 via presigned URL
+3. Client uploads file directly to storage via presigned URL
    → Shows upload progress bar (XHR/fetch with progress events)
    → File never passes through the Next.js server
 
 4. Client calls `confirmUpload` server action
    → Updates video status to "processing"
-   → Enqueues a processing job in Redis (videoId + R2 raw key)
+   → Enqueues a processing job in Redis (videoId + S3 raw key)
 
 5. Go worker picks up job from Redis
-   → Downloads raw file from R2 to temp directory
+   → Downloads raw file from S3 to temp directory
    → Runs FFmpeg to produce:
      - HLS segments at 360p, 720p, 1080p
      - Master playlist (master.m3u8) referencing all quality levels
-     - Thumbnail JPEG extracted at ~25% of video duration
-   → Uploads all processed files to R2 under /processed/{videoId}/
+      - Thumbnail JPEG extracted at ~25% of video duration
+   → Uploads all processed files to S3 under /processed/{videoId}/
    → Updates DB: status → "ready", hlsKey, thumbnailKey, duration
 
 6. Video appears in feed and is playable
@@ -199,7 +199,7 @@ video_categories
    → Server component fetches video metadata from DB
    → If status !== "ready", show processing/error state
 
-2. Client-side HLS.js player loads master.m3u8 from R2
+2. Client-side HLS.js player loads master.m3u8 from storage
    → Player auto-selects quality based on bandwidth
    → User can manually switch quality
 
@@ -258,7 +258,7 @@ services/video-processor/
 │   ├── tasks/
 │   │   └── transcode.go      — FFmpeg transcoding task handler
 │   ├── storage/
-│   │   └── r2.go             — R2 upload/download via S3 SDK
+│   │   └── s3.go             — S3-compatible upload/download
 │   └── db/
 │       └── postgres.go       — DB connection + video status updates
 ├── go.mod
@@ -271,7 +271,7 @@ services/video-processor/
 
 ```
 1. Receive job: { videoId, rawKey }
-2. Download raw file from R2 → /tmp/{videoId}/original
+2. Download raw file from S3 → /tmp/{videoId}/original
 3. Probe video metadata (duration, resolution) via ffprobe
 4. Transcode to HLS:
    - 360p:  640x360,   800k bitrate
@@ -280,7 +280,7 @@ services/video-processor/
    Each quality level → segments (.ts) + playlist (.m3u8)
 5. Generate master playlist (master.m3u8) referencing all quality playlists
 6. Extract thumbnail at 25% of duration → thumbnail.jpg
-7. Upload all files to R2 under /processed/{videoId}/
+7. Upload all files to S3 under /processed/{videoId}/
 8. Update Postgres: status = "ready", hlsKey, thumbnailKey, duration
 9. Index video in Meilisearch (title, description, tags)
 10. Clean up temp files
@@ -294,19 +294,20 @@ services/video-processor/
 |---------|------|---------|
 | Redis | 6379 | Job queue for video processing |
 | Meilisearch | 7700 | Search engine |
-| Minio | 9000 / 9001 | S3-compatible storage (R2 substitute for local dev) |
+| Minio | 9000 / 9001 | S3-compatible object storage for local dev |
 
 ## Environment Variables
 
 New variables to add to `main-app/.env.example`:
 
 ```
-# Cloudflare R2 / S3-compatible storage
-R2_ACCOUNT_ID=
-R2_ACCESS_KEY_ID=
-R2_SECRET_ACCESS_KEY=
-R2_BUCKET_NAME=
-R2_PUBLIC_URL=              # Public bucket URL for serving HLS/thumbnails
+# S3-compatible storage (MinIO for local dev, Cloudflare R2 or AWS S3 for production)
+S3_ENDPOINT=http://localhost:9000       # MinIO local; https://<id>.r2.cloudflarestorage.com for R2
+S3_REGION=us-east-1                     # "auto" for R2
+S3_ACCESS_KEY_ID=minioadmin             # MinIO default; R2/S3 access key for production
+S3_SECRET_ACCESS_KEY=minioadmin         # MinIO default; R2/S3 secret for production
+S3_BUCKET_NAME=video-streaming
+S3_PUBLIC_URL=http://localhost:9000/video-streaming  # MinIO path-style; custom domain for R2/S3
 
 # Redis (for job queue)
 REDIS_URL=redis://localhost:6379
@@ -316,7 +317,7 @@ MEILISEARCH_URL=http://localhost:7700
 MEILISEARCH_API_KEY=
 ```
 
-Go worker will have its own `.env` / config with the same R2, Redis, Postgres, and Meilisearch credentials.
+Go worker will have its own `.env` / config with the same S3, Redis, Postgres, and Meilisearch credentials.
 
 ## Build Phases
 
@@ -326,7 +327,7 @@ Go worker will have its own `.env` / config with the same R2, Redis, Postgres, a
 - [ ] Seed categories
 
 ### Phase 2 — Upload Foundation
-- [ ] Set up R2 client (`@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner`)
+- [ ] Set up S3-compatible storage client (`@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner`)
 - [ ] `createVideo` and `confirmUpload` server actions
 - [ ] Upload page UI (drag-and-drop, progress bar, metadata form)
 - [ ] Basic video list on home page (title, thumbnail placeholder, status)
@@ -336,7 +337,7 @@ Go worker will have its own `.env` / config with the same R2, Redis, Postgres, a
 - [ ] Scaffold Go worker service at `services/video-processor/`
 - [ ] Implement FFmpeg transcoding pipeline (360p, 720p, 1080p HLS)
 - [ ] Thumbnail extraction
-- [ ] R2 upload of processed files
+- [ ] S3 upload of processed files
 - [ ] DB status update on completion/failure
 - [ ] Job enqueue from Next.js (Redis client in server action)
 

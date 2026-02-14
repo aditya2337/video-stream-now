@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { Container, Heading, Stack, Text } from "@video/monochrome";
+import { Container, Heading, Stack } from "@video/monochrome";
+import VideoGrid from "./components/VideoGrid";
 
 export default async function HomePage() {
   const session = await auth();
@@ -11,13 +12,14 @@ export default async function HomePage() {
 
   return (
     <Container paddingY={10}>
-      <Stack gap={4}>
-        <Heading level={2}>
-          Welcome back, {session.user.name || session.user.email}
-        </Heading>
-        <Text tone="muted">
-          Your dashboard is ready. Start uploading and streaming.
-        </Text>
+      <Stack gap={6}>
+        <Heading level={2}>Feed</Heading>
+        <VideoGrid
+          endpoint="/api/videos"
+          queryKey="feed"
+          emptyTitle="Nothing here yet. Be the first to upload a video!"
+          emptyAction={{ label: "Upload a video", href: "/upload" }}
+        />
       </Stack>
     </Container>
   );
