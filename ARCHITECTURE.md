@@ -337,14 +337,14 @@ Go worker will have its own `.env` / config with the same S3, Redis, Postgres, a
 - [x] Reusable `VideoGrid` component with configurable endpoint, query key, and empty states
 - [x] Categories API route (`GET /api/categories`)
 
-### Phase 3 — Video Processing
-- [ ] Add Redis and Meilisearch to `docker-compose.yml`
-- [ ] Scaffold Go worker service at `services/video-processor/`
-- [ ] Implement FFmpeg transcoding pipeline (360p, 720p, 1080p HLS)
-- [ ] Thumbnail extraction
-- [ ] S3 upload of processed files
-- [ ] DB status update on completion/failure
-- [ ] Job enqueue from Next.js (Redis client in server action)
+### Phase 3 — Video Processing ✅
+- [x] Add Redis and Meilisearch to `docker-compose.yml`
+- [x] Scaffold Go worker service at `services/video-processor/`
+- [x] Implement FFmpeg transcoding pipeline (360p, 720p, 1080p HLS)
+- [x] Thumbnail extraction
+- [x] S3 upload of processed files
+- [x] DB status update on completion/failure
+- [x] Job enqueue from Next.js (Redis client in server action)
 
 ### Phase 4 — Playback
 - [ ] Install and integrate HLS.js
