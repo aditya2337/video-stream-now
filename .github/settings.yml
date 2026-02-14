@@ -1,0 +1,67 @@
+# Repository settings for the Probot Settings app
+# https://probot.github.io/apps/settings/
+
+repository:
+  # General repository settings
+  name: video-stream-now
+  description: A YouTube-like video upload and streaming platform
+  homepage: https://github.com/aditya2337/video-stream-now
+  topics: video-streaming, nextjs, react, drizzle-orm, monorepo, nx
+  private: false
+  has_issues: true
+  has_projects: true
+  has_wiki: false
+  has_downloads: true
+  default_branch: main
+  allow_squash_merge: true
+  allow_merge_commit: false
+  allow_rebase_merge: false
+  delete_branch_on_merge: true
+  enable_automated_security_fixes: true
+  enable_vulnerability_alerts: true
+
+# Branch protection rules
+branches:
+  - name: main
+    protection:
+      # Require pull request reviews before merging
+      required_pull_request_reviews:
+        required_approving_review_count: 1
+        dismiss_stale_reviews: true
+        require_code_owner_reviews: false
+        dismissal_restrictions: {}
+      
+      # Require status checks to pass before merging
+      required_status_checks:
+        strict: true  # Require branches to be up to date before merging
+        contexts:
+          - build-and-test  # CI workflow job name
+      
+      # Additional protection settings
+      enforce_admins: true  # Include administrators
+      required_linear_history: true  # Require linear history
+      allow_force_pushes: false
+      allow_deletions: false
+      required_conversation_resolution: true  # Require conversation resolution before merging
+      
+  - name: develop
+    protection:
+      # Require pull request reviews before merging
+      required_pull_request_reviews:
+        required_approving_review_count: 1
+        dismiss_stale_reviews: true
+        require_code_owner_reviews: false
+        dismissal_restrictions: {}
+      
+      # Require status checks to pass before merging
+      required_status_checks:
+        strict: true  # Require branches to be up to date before merging
+        contexts:
+          - build-and-test  # CI workflow job name
+      
+      # Additional protection settings
+      enforce_admins: false  # Don't enforce for develop branch
+      required_linear_history: false
+      allow_force_pushes: false
+      allow_deletions: false
+      required_conversation_resolution: true
